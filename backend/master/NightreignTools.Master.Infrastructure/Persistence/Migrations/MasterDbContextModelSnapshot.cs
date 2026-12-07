@@ -53,7 +53,7 @@ namespace NightreignTools.Master.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("major")
                         .HasColumnName("kind")
-                        .HasComment("拠点の種類。major は大拠点、minor は小拠点、field_boss は強敵。");
+                        .HasComment("拠点の種類。major は大拠点、minor は小拠点、field_boss は強敵、fixed は毎回同じ場所にある拠点。");
 
                     b.Property<string>("MapId")
                         .IsRequired()
@@ -68,7 +68,7 @@ namespace NightreignTools.Master.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name_ja")
-                        .HasComment("日本語の名前。null は名前なし。");
+                        .HasComment("日本語の名前。null は名前なし。種類が固定のときは必ず持つ。");
 
                     b.Property<decimal>("X")
                         .HasPrecision(7, 2)
@@ -90,9 +90,9 @@ namespace NightreignTools.Master.Infrastructure.Persistence.Migrations
 
                     b.ToTable("base_points", "game", t =>
                         {
-                            t.HasComment("拠点候補地。マップ(通常か地変)ごとに持ち、大拠点、小拠点、強敵の種類を持つ(決定の記録 0018)。その場所に出る施設の種類は持たない(決定の記録 0010)。");
+                            t.HasComment("拠点候補地。マップ(通常か地変)ごとに持ち、大拠点、小拠点、強敵、固定の種類を持つ(決定の記録 0018、0021)。その場所に出る施設の種類は持たない(決定の記録 0010)。");
 
-                            t.HasCheckConstraint("ck_base_points_kind", "kind IN ('major', 'minor', 'field_boss')");
+                            t.HasCheckConstraint("ck_base_points_kind", "kind IN ('major', 'minor', 'field_boss', 'fixed')");
 
                             t.HasCheckConstraint("ck_base_points_x", "x BETWEEN 0 AND 1024");
 

@@ -166,6 +166,42 @@ public class AdminEndpointsTests(MasterServiceFactory factory) : IClassFixture<M
     }
 
     [Fact]
+    public async Task AC_ADM_39_固定の拠点を名前つきで登録すると201が返りプレイヤー向けの一覧に種類つきで入る()
+    {
+        var client = factory.CreateClientWithServiceKey();
+
+        var response = await client.PostAsJsonAsync("/api/v1/admin/base-points",
+            new { mapId = "normal", kind = "fixed", nameJa = "砦", x = 512, y = 512 });
+
+        var id = (await ReadAsync(response)).GetProperty("id").GetInt32();
+        try
+        {
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var row = (await GetArrayAsync(client, "/api/v1/base-points")).Single(b => b.GetProperty("id").GetInt32() == id);
+            Assert.Equal("fixed", row.GetProperty("kind").GetString());
+            Assert.Equal("砦", row.GetProperty("nameJa").GetString());
+        }
+        finally
+        {
+            await DeleteAsync("base_points", id);
+        }
+    }
+
+    [Fact]
+    public async Task AC_ADM_40_固定の拠点を名前なしで登録すると400が返り行が増えない()
+    {
+        var client = factory.CreateClientWithServiceKey();
+        var before = (await GetArrayAsync(client, "/api/v1/admin/base-points")).Count;
+
+        var response = await client.PostAsJsonAsync("/api/v1/admin/base-points",
+            new { mapId = "normal", kind = "fixed", nameJa = "", x = 512, y = 512 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("名前を入れてください", (await ReadAsync(response)).GetProperty("message").GetString());
+        Assert.Equal(before, (await GetArrayAsync(client, "/api/v1/admin/base-points")).Count);
+    }
+
+    [Fact]
     public async Task AC_ADM_28_大拠点を小拠点に直すとプレイヤー向けの一覧でも小拠点になる()
     {
         var client = factory.CreateClientWithServiceKey();

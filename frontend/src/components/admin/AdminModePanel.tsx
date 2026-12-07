@@ -13,6 +13,8 @@ const KIND_DOTS: Record<AdminPlaceKind, string> = {
   "shrink-zones": "rounded-full border-2 border-tide",
   "second-shrink-points": "rotate-45 bg-tide",
   "base-points": "rounded-full bg-ember",
+  // フィールドボスはマップに印を出さないので、恐るべき強敵の赤枠に似せた枠だけにする
+  "field-bosses": "border-2 border-ember",
 };
 
 interface AdminModePanelProps {
@@ -26,6 +28,7 @@ interface AdminModePanelProps {
 /**
  * 登録するものの種類とマップの種類を選ぶ枠(マスタの管理 3.2)。
  * マップの種類は、マップの画像と、拠点候補地の一覧を切り替える。
+ * 座標を持たない種類(フィールドボス)では、マップを出さないので、マップの選択の欄も出さない。
  */
 export default function AdminModePanel({ kind, mapId, jihenList, onKindChange, onMapChange }: AdminModePanelProps) {
   const headingId = useId();
@@ -52,6 +55,7 @@ export default function AdminModePanel({ kind, mapId, jihenList, onKindChange, o
           );
         })}
       </div>
+      {ADMIN_PLACE_KINDS[kind].hasCoordinates && (
       <Select
         label="マップ"
         hint="拠点候補地は、マップごとに持ちます"
@@ -66,6 +70,7 @@ export default function AdminModePanel({ kind, mapId, jihenList, onKindChange, o
           </option>
         ))}
       </Select>
+      )}
     </Panel>
   );
 }

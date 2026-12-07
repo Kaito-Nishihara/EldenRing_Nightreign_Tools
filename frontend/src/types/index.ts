@@ -67,8 +67,21 @@ export interface BasePoint {
   y: number;
 }
 
-/** 管理用の API が受け持つ場所の種類(マスタの管理 4.2)。API のパスの一部になる */
-export type AdminPlaceKind = "spawn-points" | "shrink-zones" | "second-shrink-points" | "base-points";
+/** フィールドボスの分類(決定の記録 0019)。normal は通常のフィールドボス、dreadful は恐るべき強敵 */
+export type FieldBossTier = "normal" | "dreadful";
+
+/** フィールドボス。座標を持たず、場所とは結び付けない */
+export interface FieldBoss {
+  id: number;
+  nameJa: string;
+  tier: FieldBossTier;
+}
+
+/**
+ * 管理用の API が受け持つ種類(マスタの管理 4.2)。API のパスの一部になる。
+ * フィールドボスだけは座標を持たない
+ */
+export type AdminPlaceKind = "spawn-points" | "shrink-zones" | "second-shrink-points" | "base-points" | "field-bosses";
 
 /** 管理用の開始地点。プレイヤー向けの形に isHidden を足したもの */
 export interface AdminSpawnPoint extends SpawnPoint {
@@ -90,12 +103,18 @@ export interface AdminBasePoint extends BasePoint {
   isHidden: boolean;
 }
 
+/** 管理用のフィールドボス */
+export interface AdminFieldBoss extends FieldBoss {
+  isHidden: boolean;
+}
+
 /** 種類ごとの、管理用の API の出力の形 */
 export interface AdminPlaceDtoMap {
   "spawn-points": AdminSpawnPoint;
   "shrink-zones": AdminShrinkZone;
   "second-shrink-points": AdminSecondShrinkPoint;
   "base-points": AdminBasePoint;
+  "field-bosses": AdminFieldBoss;
 }
 
 /** パターン */

@@ -38,10 +38,10 @@ async function loaded() {
 }
 
 describe("useAdminPlaces(マスタの管理 3.3、4.2)", () => {
-  it("鍵を付けて 4 種類の一覧を読み、画面の形にする", async () => {
+  it("鍵を付けて 5 種類の一覧を読み、画面の形にする", async () => {
     const { result } = await loaded();
 
-    expect(adminListPlaces).toHaveBeenCalledTimes(4);
+    expect(adminListPlaces).toHaveBeenCalledTimes(5);
     expect(adminListPlaces).toHaveBeenCalledWith("base-points", KEY);
     expect(result.current.places["shrink-zones"][0]).toMatchObject({ id: 4, x: 583, y: 297, radius: 255 });
   });
@@ -51,7 +51,7 @@ describe("useAdminPlaces(マスタの管理 3.3、4.2)", () => {
     const { result } = await loaded();
 
     await act(() =>
-      result.current.save("shrink-zones", null, { nameJa: "最南", x: 500, y: 900, radius: 150, baseKind: "major", mapId: "normal", iconPath: null })
+      result.current.save("shrink-zones", null, { nameJa: "最南", x: 500, y: 900, radius: 150, baseKind: "major", tier: "normal", mapId: "normal", iconPath: null })
     );
 
     expect(adminCreatePlace).toHaveBeenCalledWith(
@@ -82,7 +82,7 @@ describe("useAdminPlaces(マスタの管理 3.3、4.2)", () => {
     const { result } = await loaded();
 
     await act(() =>
-      result.current.save("shrink-zones", 4, { nameJa: "最北", x: 583, y: 297, radius: 255, baseKind: "major", mapId: "normal", iconPath: null })
+      result.current.save("shrink-zones", 4, { nameJa: "最北", x: 583, y: 297, radius: 255, baseKind: "major", tier: "normal", mapId: "normal", iconPath: null })
     );
 
     expect(result.current.actionError).toBe("0 から 1024 の数を入れてください");

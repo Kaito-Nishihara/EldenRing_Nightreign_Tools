@@ -4,7 +4,13 @@ import { useId } from "react";
 import Badge from "@/components/ui/Badge";
 import Panel from "@/components/ui/Panel";
 import { EmptyState } from "@/components/ui/StatusViews";
-import { BASE_POINT_KIND_LABELS, placeName, type AdminPlace, type AdminPlaceKindSpec } from "@/lib/adminPlaces";
+import {
+  BASE_POINT_KIND_LABELS,
+  FIELD_BOSS_TIER_LABELS,
+  placeName,
+  type AdminPlace,
+  type AdminPlaceKindSpec,
+} from "@/lib/adminPlaces";
 
 interface AdminPlaceListProps {
   spec: AdminPlaceKindSpec;
@@ -31,15 +37,19 @@ export default function AdminPlaceList({ spec, places, selectedId, onSelect }: A
         登録済み {places.length} 件
       </h2>
       {places.length === 0 ? (
-        <EmptyState title={`${spec.label}はまだありません`} description="マップを押して登録します" />
+        <EmptyState
+          title={`${spec.label}はまだありません`}
+          description={spec.hasCoordinates ? "マップを押して登録します" : "入力の枠から登録します"}
+        />
       ) : (
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs text-ash-soft">
               <th className="py-2 font-normal">名前</th>
               {spec.hasBaseKind && <th className="py-2 font-normal">種類</th>}
-              <th className="py-2 text-right font-normal">X</th>
-              <th className="py-2 text-right font-normal">Y</th>
+              {spec.hasTier && <th className="py-2 font-normal">分類</th>}
+              {spec.hasCoordinates && <th className="py-2 text-right font-normal">X</th>}
+              {spec.hasCoordinates && <th className="py-2 text-right font-normal">Y</th>}
               {spec.hasRadius && <th className="py-2 text-right font-normal">半径</th>}
             </tr>
           </thead>
@@ -65,8 +75,9 @@ export default function AdminPlaceList({ spec, places, selectedId, onSelect }: A
                   {spec.hasBaseKind && (
                     <td className="py-1 text-ash-soft">{place.baseKind && BASE_POINT_KIND_LABELS[place.baseKind].label}</td>
                   )}
-                  <td className="py-1 text-right tabular-nums">{formatNumber(place.x)}</td>
-                  <td className="py-1 text-right tabular-nums">{formatNumber(place.y)}</td>
+                  {spec.hasTier && <td className="py-1 text-ash-soft">{place.tier && FIELD_BOSS_TIER_LABELS[place.tier]}</td>}
+                  {spec.hasCoordinates && <td className="py-1 text-right tabular-nums">{formatNumber(place.x)}</td>}
+                  {spec.hasCoordinates && <td className="py-1 text-right tabular-nums">{formatNumber(place.y)}</td>}
                   {spec.hasRadius && <td className="py-1 text-right tabular-nums">{formatNumber(place.radius ?? 0)}</td>}
                 </tr>
               );

@@ -24,10 +24,10 @@
   /* マップの画像の下の地。画像の背景が透けるので、night より暗くする(3.8) */
   --color-abyss: #03050b;
 
-  /* 書体(3.3)。値は layout.tsx の next/font が CSS の変数で渡す */
-  --font-sans: var(--font-noto-sans-jp), "Hiragino Sans", "Yu Gothic", sans-serif;
-  --font-serif: var(--font-shippori-mincho), "Yu Mincho", serif;
-  --font-display: var(--font-cinzel), var(--font-shippori-mincho), serif;
+  /* 書体(3.3)。書体の名前は layout.tsx で読み込む @fontsource の CSS が定める(決定の記録 0020) */
+  --font-sans: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-serif: "Shippori Mincho B1", "Yu Mincho", serif;
+  --font-display: "Cinzel", "Shippori Mincho B1", serif;
 
   /* 文字の大きさ(3.3)。この 7 段だけを使う */
   --text-xs: 12px;

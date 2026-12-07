@@ -44,6 +44,7 @@
 | [決定の記録 0017](decisions/0017-schema-doc-from-entities.md) | テーブルの定義書をエンティティから作る |
 | [決定の記録 0018](decisions/0018-base-point-kinds.md) | 拠点候補地を大拠点、小拠点、強敵に分ける |
 | [決定の記録 0019](decisions/0019-field-boss-names.md) | フィールドボスの名前を場所と結び付けずに持つ |
+| [決定の記録 0020](decisions/0020-fontsource.md) | 書体を @fontsource のパッケージから配る |
 
 仕様に迷ったときは、要件定義を正本とする。
 図や試作と要件定義が食い違っていたら、要件定義が正しい。

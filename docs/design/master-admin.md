@@ -48,14 +48,14 @@
 | 開始地点 | 開始地点のアイコン | 名前、X、Y |
 | 収縮候補地 | `tide` の中心の印。直しているものは実際の大きさの円 | 名前、X、Y、半径 |
 | 第二収縮地点 | `tide` の菱形 | 名前、X、Y |
-| 拠点候補地 | 種類ごとの丸(画面の共通仕様 3.8) | 種類、名前(任意)、X、Y、マップ |
+| 拠点候補地 | 種類ごとの丸(画面の共通仕様 3.8) | 種類、名前(固定では必須、ほかは任意)、X、Y、マップ |
 | フィールドボス | なし | 名前、分類 |
 
 - 5 つのボタンで種類を切り替える。選んだ種類の印だけをマップに出す。
 - フィールドボスを選んだときは、マップを出さず、入力の枠と一覧だけを出す。フィールドボスは座標を持たないためである。
 - フィールドボスの分類は、通常と恐るべき強敵の 2 つである(決定の記録 [0019](../decisions/0019-field-boss-names.md))。入力の欄の選択の欄で選ぶ。新しく登録するときの初めの値は、通常とする。一覧の行に、分類の名前を出す。
 - 拠点候補地は、マップの種類(通常、各地変)ごとに持つ。マップの選択の欄で切り替える。
-- 拠点候補地の種類は、大拠点、小拠点、強敵の 3 つである(決定の記録 [0018](../decisions/0018-base-point-kinds.md))。入力の欄の選択の欄で選ぶ。新しく登録するときの初めの値は、大拠点とする。
+- 拠点候補地の種類は、大拠点、小拠点、強敵、固定の 4 つである(決定の記録 [0018](../decisions/0018-base-point-kinds.md)、[0021](../decisions/0021-fixed-base-points.md))。入力の欄の選択の欄で選ぶ。新しく登録するときの初めの値は、大拠点とする。
 - 一覧の行に、種類の名前を出す。
 
 ### 3.3 操作
@@ -72,8 +72,8 @@
 
 | 項目 | 決まり | 誤りの文言 |
 |---|---|---|
-| 名前 | 1 文字以上 100 文字以下。拠点候補地では任意 | 「名前を入れてください」 |
-| 種類 | `major`、`minor`、`field_boss` のどれか。拠点候補地だけ | 「種類を選んでください」 |
+| 名前 | 1 文字以上 100 文字以下。拠点候補地では任意。ただし種類が固定のときは必須 | 「名前を入れてください」 |
+| 種類 | `major`、`minor`、`field_boss`、`fixed` のどれか。拠点候補地だけ | 「種類を選んでください」 |
 | 分類 | `normal`、`dreadful` のどちらか。フィールドボスだけ | 「分類を選んでください」 |
 | X、Y | 0 以上 1024 以下の数。小数は 2 桁まで | 「0 から 1024 の数を入れてください」 |
 | 半径 | 10 以上 512 以下 | 「10 から 512 の数を入れてください」 |
@@ -90,7 +90,7 @@
 | `GET /api/v1/spawn-points` | `[{ id, nameJa, x, y }]` |
 | `GET /api/v1/shrink-zones` | `[{ id, nameJa, iconPath, centerX, centerY, radius }]` |
 | `GET /api/v1/second-shrink-points` | `[{ id, nameJa, x, y }]` |
-| `GET /api/v1/base-points?mapId=normal` | `[{ id, mapId, kind, nameJa, x, y }]`。`mapId` を省くと `normal`。`kind` は `major`、`minor`、`field_boss` のどれか |
+| `GET /api/v1/base-points?mapId=normal` | `[{ id, mapId, kind, nameJa, x, y }]`。`mapId` を省くと `normal`。`kind` は `major`、`minor`、`field_boss`、`fixed` のどれか |
 | `GET /api/v1/bosses` | `[{ id, nameJa, nameEn, imagePath, weaknesses, isDlc, unlockCondition }]` |
 | `GET /api/v1/jihen` | `[{ id, nameJa, imagePath, area, centerX, centerY, isDlc, unlockCondition }]` |
 | `GET /api/v1/night-bosses` | `[{ id, nameJa, day }]` |
@@ -207,7 +207,8 @@ Gateway は振り分けない。
 | `field_bosses` | `id`、`name_ja`、`tier`、`hidden_at`、`created_at` |
 
 座標と半径は `numeric(7,2)` とし、0 以上 1024 以下の検査の制約を付ける。
-`base_points` の `kind` は `character varying(20)` で、`major`、`minor`、`field_boss` のどれかに限る検査の制約を付ける。
+`base_points` の `kind` は `character varying(20)` で、`major`、`minor`、`field_boss`、`fixed` のどれかに限る検査の制約を付ける。
+種類が固定のときに名前を必須にする決まりは、アプリケーションで確かめ、検査の制約にはしない。ほかの種類の名前の決まりと同じ場所で確かめるためである。
 `field_bosses` の `name_ja` は `character varying(100)`、`tier` は `character varying(20)` で、`normal`、`dreadful` のどちらかに限る検査の制約を付ける。
 名前の重なりは制約で止めない。
 `hidden_at` は `timestamp with time zone` で、`NULL` は表示中を表す。
@@ -261,10 +262,15 @@ Gateway は振り分けない。
 | `AC-ADM-36` | Gateway に `X-Admin-Key` なしで `POST /api/v1/admin/field-bosses` を送ると 401 が返り、行が増えない |
 | `AC-ADM-37` | 画面でフィールドボスを選ぶと、マップが出ず、一覧に 22 件が分類の名前と並んで出る |
 | `AC-ADM-38` | 画面でフィールドボスの名前を入れ、分類に「恐るべき強敵」を選んで保存すると、一覧の行に「恐るべき強敵」と出る |
+| `AC-ADM-39` | 拠点候補地を `{ mapId: "normal", kind: "fixed", nameJa: "砦", x: 512, y: 512 }` で登録すると 201 が返り、`GET /api/v1/base-points` にその行が `kind: "fixed"` で入っている |
+| `AC-ADM-40` | 拠点候補地を `kind: "fixed"` で `nameJa` を空にして登録すると 400 が返り、`message` が「名前を入れてください」で、行が増えない |
+| `AC-ADM-41` | 画面で拠点候補地を選び、マップを押して種類に「固定」を選び、名前に「封牢」と入れて保存すると、一覧の行に「固定」と出て、マップに「固」の丸が出る |
+| `AC-ADM-42` | 画面で拠点候補地の種類に「固定」を選び、名前を空のまま「保存する」を押すと、名前の欄の下に「名前を入れてください」と出て、送らない |
 
 ## 8. 未決事項
 
 - **拠点候補地の座標**: 通常のマップの 37 か所は、wiki の地図から写した座標で、実際のゲームでは確かめていない(決定の記録 [0018](../decisions/0018-base-point-kinds.md))。利用者がプレイの中で確かめ、ずれていたら管理の画面で直す。
+- **固定の拠点の座標**: 初期データを持たない。砦、坑道の入口、封牢の場所と数は、利用者が管理の画面で登録する(決定の記録 [0021](../decisions/0021-fixed-base-points.md))。
 - **地変のマップの拠点候補地**: 初期データを持たない。地変のマップで種類ごとに登録するかは、利用者が決める。
 - **フィールドボスを記録に使うか**: 記録の画面で、強敵の場所ごとに出たフィールドボスを選ぶ形は、#46 で利用者が決める。
 - **地変と砦の地下のボス**: wiki では、地変「腐れ森」と砦の地下と屋上にも決まったボスが出る。フィールドボスの一覧に入れるかは、利用者が決める。

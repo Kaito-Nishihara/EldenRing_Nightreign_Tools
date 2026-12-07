@@ -88,6 +88,10 @@ export default function AdminPage() {
           editor.cancel();
           admin.dismissActionError();
         }}
+        onNew={() => {
+          editor.cancel();
+          admin.dismissActionError();
+        }}
         onHide={() => setConfirmingHide(true)}
         onRestore={() => void changeHidden(false)}
       />
@@ -100,6 +104,8 @@ export default function AdminPage() {
     <div className="flex h-full flex-col gap-4 pb-16 md:flex-row md:p-4">
       <h1 className="sr-only">マスタの管理</h1>
 
+      {/* 座標を持たない種類(フィールドボス)では、マップを出さない(マスタの管理 3.2) */}
+      {spec.hasCoordinates && (
       <section aria-label="マップ" className="flex min-h-0 flex-1 flex-col md:order-2">
         <Panel ornate className="flex min-h-0 flex-1 flex-col !p-2 md:!p-4">
           <p className="mb-2 text-sm text-ash-soft">マップを押すと、その場所の座標を入れます</p>
@@ -121,8 +127,12 @@ export default function AdminPage() {
           </div>
         </Panel>
       </section>
+      )}
 
-      <aside className="md:order-1 md:w-[360px] md:flex-none md:overflow-y-auto">
+      {/* マップを出さないときは、入力の枠と一覧を広げる */}
+      <aside
+        className={`md:order-1 md:overflow-y-auto ${spec.hasCoordinates ? "md:w-[360px] md:flex-none" : "md:w-full md:max-w-2xl"}`}
+      >
         <BottomSheet handleLabel={editing ? `${spec.label}を直しています` : "登録と修正"}>
           <div className="flex flex-col gap-4 p-4 md:p-0">{controls}</div>
         </BottomSheet>

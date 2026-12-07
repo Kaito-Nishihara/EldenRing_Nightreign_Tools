@@ -55,4 +55,9 @@ internal sealed class MasterCatalogService(IMasterReadRepository repository) : I
         (await repository.GetNightBossesAsync(cancellationToken))
             .Select(n => new NightBossDto(n.Id, n.NameJa, n.Day))
             .ToList();
+
+    public async Task<IReadOnlyList<FieldBossDto>> GetFieldBossesAsync(CancellationToken cancellationToken) =>
+        (await repository.GetVisibleFieldBossesAsync(cancellationToken))
+            .Select(b => new FieldBossDto(b.Id, b.NameJa, b.Tier))
+            .ToList();
 }

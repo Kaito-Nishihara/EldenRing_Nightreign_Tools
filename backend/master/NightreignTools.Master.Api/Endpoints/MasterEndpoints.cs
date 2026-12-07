@@ -33,6 +33,9 @@ public static class MasterEndpoints
         api.MapGet("/night-bosses", (IMasterCatalogService service, CancellationToken ct) => service.GetNightBossesAsync(ct))
             .WithName("GetNightBosses").WithSummary("夜ボスの一覧");
 
+        api.MapGet("/field-bosses", (IMasterCatalogService service, CancellationToken ct) => service.GetFieldBossesAsync(ct))
+            .WithName("GetFieldBosses").WithSummary("フィールドボスの一覧。非表示の行を除く");
+
         return api;
     }
 }

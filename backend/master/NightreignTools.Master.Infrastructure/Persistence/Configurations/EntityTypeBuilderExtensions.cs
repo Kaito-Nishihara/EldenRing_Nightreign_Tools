@@ -42,13 +42,13 @@ internal static class EntityTypeBuilderExtensions
     }
 
     /// <summary>
-    /// マップの上の場所に共通の設定。
+    /// 管理の画面で登録し、非表示にするマスタ(マップの上の場所と、フィールドボス)に共通の設定。
     /// 識別子の採番と、非表示の日時(決定の記録 0013)。
     /// </summary>
-    /// <typeparam name="T">マップの上の場所のエンティティの型。</typeparam>
+    /// <typeparam name="T">管理の画面で扱うマスタのエンティティの型。</typeparam>
     /// <param name="builder">エンティティの設定。</param>
-    public static void HasMapPlaceDefaults<T>(this EntityTypeBuilder<T> builder)
-        where T : MapPlace
+    public static void HasManagedMasterDefaults<T>(this EntityTypeBuilder<T> builder)
+        where T : ManagedMaster
     {
         builder.HasSeededIdentity(p => p.Id);
         builder.Property(p => p.HiddenAt);

@@ -41,6 +41,13 @@ public static class AdminEndpoints
         bases.MapPut("/{id:int}", (int id, SaveBasePointRequest request, IMapPlaceAdmin<SaveBasePointRequest, AdminBasePointDto> s, CancellationToken ct) =>
             s.UpdateAsync(id, request, ct));
 
+        var fieldBosses = admin.MapGroup("/field-bosses");
+        fieldBosses.MapGet("/", (IMapPlaceAdmin<SaveFieldBossRequest, AdminFieldBossDto> s, CancellationToken ct) => s.ListAsync(ct));
+        fieldBosses.MapPost("/", async (SaveFieldBossRequest request, IMapPlaceAdmin<SaveFieldBossRequest, AdminFieldBossDto> s, CancellationToken ct) =>
+            TypedResults.Created((string?)null, await s.CreateAsync(request, ct)));
+        fieldBosses.MapPut("/{id:int}", (int id, SaveFieldBossRequest request, IMapPlaceAdmin<SaveFieldBossRequest, AdminFieldBossDto> s, CancellationToken ct) =>
+            s.UpdateAsync(id, request, ct));
+
         return api;
     }
 }

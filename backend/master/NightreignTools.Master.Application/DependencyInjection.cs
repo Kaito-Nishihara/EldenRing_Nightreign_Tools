@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<IMapPlaceAdmin<SaveShrinkZoneRequest, AdminShrinkZoneDto>, ShrinkZoneAdmin>();
         services.AddScoped<IMapPlaceAdmin<SaveSecondShrinkPointRequest, AdminSecondShrinkPointDto>, SecondShrinkPointAdmin>();
         services.AddScoped<IMapPlaceAdmin<SaveBasePointRequest, AdminBasePointDto>, BasePointAdmin>();
+        services.AddScoped<IMapPlaceAdmin<SaveFieldBossRequest, AdminFieldBossDto>, FieldBossAdmin>();
         return services;
     }
 }

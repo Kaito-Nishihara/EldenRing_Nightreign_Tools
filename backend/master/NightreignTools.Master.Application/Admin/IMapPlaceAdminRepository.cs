@@ -3,8 +3,9 @@ using NightreignTools.Master.Domain.Entities;
 namespace NightreignTools.Master.Application.Admin;
 
 /// <summary>
-/// 管理の画面でマップの上の場所を出し入れするためのポート。実装は Infrastructure に置く(サービスの共通構成 5.3)。
-/// 4 つの種類(開始地点、収縮候補地、第二収縮地点、拠点候補地)を同じ形で扱う。行を消す操作は持たない(決定の記録 0013)。
+/// 管理の画面でマスタを出し入れするためのポート。実装は Infrastructure に置く(サービスの共通構成 5.3)。
+/// マップの上の場所の 4 つの種類と、座標を持たないフィールドボスを、<see cref="ManagedMaster"/> として同じ形で扱う。
+/// 行を消す操作は持たない(決定の記録 0013)。
 /// </summary>
 public interface IMapPlaceAdminRepository
 {
@@ -14,7 +15,7 @@ public interface IMapPlaceAdminRepository
     /// <typeparam name="TPlace">場所の種類。</typeparam>
     /// <param name="cancellationToken">取り消しの合図。</param>
     /// <returns>その種類のすべての行。</returns>
-    Task<IReadOnlyList<TPlace>> ListAsync<TPlace>(CancellationToken cancellationToken) where TPlace : MapPlace;
+    Task<IReadOnlyList<TPlace>> ListAsync<TPlace>(CancellationToken cancellationToken) where TPlace : ManagedMaster;
 
     /// <summary>
     /// 直すために、変更を追跡する状態で 1 行を返す。
@@ -24,7 +25,7 @@ public interface IMapPlaceAdminRepository
     /// <param name="id">識別子。</param>
     /// <param name="cancellationToken">取り消しの合図。</param>
     /// <returns>見つかった行。なければ null。</returns>
-    Task<TPlace?> FindAsync<TPlace>(int id, CancellationToken cancellationToken) where TPlace : MapPlace;
+    Task<TPlace?> FindAsync<TPlace>(int id, CancellationToken cancellationToken) where TPlace : ManagedMaster;
 
     /// <summary>
     /// 新しい行を足す。
@@ -32,7 +33,7 @@ public interface IMapPlaceAdminRepository
     /// </summary>
     /// <typeparam name="TPlace">場所の種類。</typeparam>
     /// <param name="place">足す行。識別子は保存のときに振られる。</param>
-    void Add<TPlace>(TPlace place) where TPlace : MapPlace;
+    void Add<TPlace>(TPlace place) where TPlace : ManagedMaster;
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

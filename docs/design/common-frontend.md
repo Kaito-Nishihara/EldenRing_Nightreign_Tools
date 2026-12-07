@@ -139,7 +139,7 @@ Konva でマップを描くときは CSS の変数を読めないので、色の
 | `font-serif` | Shippori Mincho B1。ないときは Yu Mincho、serif の順 | 600、800 | 見出し、ボスの名前、大きく見せる数 |
 | `font-display` | Cinzel。ないときは `font-serif` | 500、700 | 英字の飾り(`NIGHTREIGN`、`DAY I`、ローマ数字) |
 
-- 書体は Google Fonts から読み込み、`next/font` で自分のサイトから配る。
+- 書体は npm の @fontsource のパッケージで入れ、自分のサイトから配る(決定の記録 [0020](../decisions/0020-fontsource.md))。
 - `font-display` は英字だけに使う。日本語の文字を持たないためである。
 - 英字の飾りは大文字にし、字間を `0.18em` 空ける。
 

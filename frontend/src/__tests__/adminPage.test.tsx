@@ -52,9 +52,10 @@ describe("マスタの管理の画面(マスタの管理 3 章)", () => {
     const dialog = screen.getByRole("dialog", { name: "開始地点を非表示にしますか" });
     fireEvent.click(within(dialog).getByRole("button", { name: "非表示にする" }));
 
-    expect((await screen.findByRole("button", { name: /南の教会/, current: true })).textContent).toContain("非表示");
+    // 選んだ行は押した時点で current になっているので、返ってきた後に出る「表示に戻す」を先に待つ
+    expect(await screen.findByRole("button", { name: "表示に戻す" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /南の教会/, current: true }).textContent).toContain("非表示");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "表示に戻す" })).toBeTruthy();
     expect(adminUpdatePlace).toHaveBeenCalledWith("spawn-points", 9, { nameJa: "南の教会", x: 500, y: 900, isHidden: true }, "correct-admin-key-0001");
   });
 
@@ -76,6 +77,65 @@ describe("マスタの管理の画面(マスタの管理 3 章)", () => {
       { mapId: "normal", kind: "field_boss", nameJa: null, x: 400, y: 300, isHidden: undefined },
       "correct-admin-key-0001"
     );
+  });
+
+  it("AC-ADM-37: フィールドボスを選ぶと、マップが出ず、一覧に 22 件が分類の名前と並んで出る", async () => {
+    saveAdminKey("correct-admin-key-0001");
+    const bosses = Array.from({ length: 22 }, (_, i) => ({
+      id: i + 1,
+      nameJa: `ボス${i + 1}`,
+      tier: i < 11 ? "normal" : "dreadful",
+      isHidden: false,
+    }));
+    adminListPlaces.mockImplementation((kind: AdminPlaceKind) =>
+      Promise.resolve(kind === "field-bosses" ? bosses : kind === "spawn-points" ? [spawn] : [])
+    );
+    render(<AdminPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "フィールドボス" }));
+
+    expect(screen.queryByTestId("map")).toBeNull();
+    expect(screen.queryByLabelText("マップ")).toBeNull();
+    expect(screen.queryByLabelText("X")).toBeNull();
+    expect(screen.getByRole("heading", { name: "登録済み 22 件" })).toBeTruthy();
+    expect(screen.getAllByRole("cell", { name: "通常" })).toHaveLength(11);
+    expect(screen.getAllByRole("cell", { name: "恐るべき強敵" })).toHaveLength(11);
+  });
+
+  it("AC-ADM-38: フィールドボスの名前を入れ、分類に「恐るべき強敵」を選んで保存すると、一覧の行に「恐るべき強敵」と出る", async () => {
+    saveAdminKey("correct-admin-key-0001");
+    adminCreatePlace.mockResolvedValue({ id: 1001, nameJa: "試しのボス", tier: "dreadful", isHidden: false });
+    render(<AdminPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "フィールドボス" }));
+    expect((screen.getByLabelText("分類") as HTMLSelectElement).value).toBe("normal");
+    fireEvent.change(screen.getByLabelText("名前"), { target: { value: "試しのボス" } });
+    fireEvent.change(screen.getByLabelText("分類"), { target: { value: "dreadful" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+
+    expect(await screen.findByRole("button", { name: "試しのボス" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "恐るべき強敵" })).toBeTruthy();
+    expect(adminCreatePlace).toHaveBeenCalledWith(
+      "field-bosses",
+      { nameJa: "試しのボス", tier: "dreadful", isHidden: undefined },
+      "correct-admin-key-0001"
+    );
+  });
+
+  it("フィールドボスを直している途中で「新しく登録する」を押すと、新しく登録する状態に戻る(マスタの管理 3.3)", async () => {
+    saveAdminKey("correct-admin-key-0001");
+    adminListPlaces.mockImplementation((kind: AdminPlaceKind) =>
+      Promise.resolve(kind === "field-bosses" ? [{ id: 1, nameJa: "亜人の女王", tier: "normal", isHidden: false }] : [])
+    );
+    render(<AdminPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "フィールドボス" }));
+    fireEvent.click(screen.getByRole("button", { name: "亜人の女王" }));
+    expect(screen.getByRole("heading", { name: "フィールドボス「亜人の女王」を直す" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "新しく登録する" }));
+
+    expect(screen.getByRole("heading", { name: "フィールドボスを登録する" })).toBeTruthy();
+    expect((screen.getByLabelText("名前") as HTMLInputElement).value).toBe("");
   });
 
   it("確かめの枠で「やめる」を押すと、送らずに閉じる", async () => {

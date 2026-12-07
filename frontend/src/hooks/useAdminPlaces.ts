@@ -8,6 +8,7 @@ import {
   ADMIN_PLACE_KINDS,
   ADMIN_PLACE_KIND_ORDER,
   DEFAULT_BASE_POINT_KIND,
+  DEFAULT_FIELD_BOSS_TIER,
   DEFAULT_RADIUS,
   NORMAL_MAP_ID,
   type AdminPlace,
@@ -24,6 +25,7 @@ const EMPTY_PLACES: AdminPlacesByKind = {
   "shrink-zones": [],
   "second-shrink-points": [],
   "base-points": [],
+  "field-bosses": [],
 };
 
 function specOf(kind: AdminPlaceKind): AdminPlaceKindSpec {
@@ -45,12 +47,13 @@ function valuesWithHidden(place: AdminPlace, isHidden: boolean): AdminPlaceSaveV
     baseKind: place.baseKind ?? DEFAULT_BASE_POINT_KIND,
     mapId: place.mapId ?? NORMAL_MAP_ID,
     iconPath: place.iconPath,
+    tier: place.tier ?? DEFAULT_FIELD_BOSS_TIER,
     isHidden,
   };
 }
 
 /**
- * 管理用の 4 種類の一覧と、登録、修正、非表示(マスタの管理 3.3、4.2)。
+ * 管理用の 5 種類の一覧と、登録、修正、非表示(マスタの管理 3.3、4.2)。
  * 401 が返ったら鍵を消す。画面は鍵の入力の欄に戻り、入力中の値は画面の側に残る(マスタの管理 3.1)。
  */
 export function useAdminPlaces(adminKey: string | null) {

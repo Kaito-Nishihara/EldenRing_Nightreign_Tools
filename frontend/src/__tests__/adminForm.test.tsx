@@ -10,12 +10,12 @@ afterEach(() => {
 });
 
 const zones = ADMIN_PLACE_KINDS["shrink-zones"];
-const north: AdminPlace = { id: 4, nameJa: "最北", x: 583, y: 297, radius: 255, mapId: null, baseKind: null, iconPath: "/icons/zones/north.webp", isHidden: false };
+const north: AdminPlace = { id: 4, nameJa: "最北", x: 583, y: 297, radius: 255, mapId: null, baseKind: null, iconPath: "/icons/zones/north.webp", tier: null, isHidden: false };
 const east: AdminPlace = { ...north, id: 7, nameJa: "最東", x: 739.5, y: 518, isHidden: true };
-const crater: AdminPlace = { id: 30, nameJa: null, x: 100, y: 200, radius: null, mapId: "crater", baseKind: "minor", iconPath: null, isHidden: false };
+const crater: AdminPlace = { id: 30, nameJa: null, x: 100, y: 200, radius: null, mapId: "crater", baseKind: "minor", iconPath: null, tier: null, isHidden: false };
 
 function renderForm(props: Partial<Parameters<typeof AdminPlaceForm>[0]> = {}) {
-  const handlers = { onChange: vi.fn(), onSave: vi.fn(), onCancel: vi.fn(), onHide: vi.fn(), onRestore: vi.fn() };
+  const handlers = { onChange: vi.fn(), onSave: vi.fn(), onCancel: vi.fn(), onNew: vi.fn(), onHide: vi.fn(), onRestore: vi.fn() };
   render(
     <AdminPlaceForm spec={zones} editing={null} input={emptyInput()} errors={{}} pending={false} actionError={null} {...handlers} {...props} />
   );
@@ -138,7 +138,7 @@ describe("useAdminEditor(マスタの管理 3.3)", () => {
       values = result.current.toSaveValues();
     });
 
-    expect(values).toEqual({ nameJa: null, x: 100, y: 200, radius: 255, baseKind: "minor", mapId: "crater", iconPath: null });
+    expect(values).toEqual({ nameJa: null, x: 100, y: 200, radius: 255, baseKind: "minor", tier: "normal", mapId: "crater", iconPath: null });
   });
 
   it("誤りがあると送る値を作らず、欄ごとの文言を持つ", () => {

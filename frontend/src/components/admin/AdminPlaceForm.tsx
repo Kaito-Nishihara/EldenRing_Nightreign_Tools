@@ -6,10 +6,12 @@ import Panel from "@/components/ui/Panel";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Select from "@/components/ui/Select";
 import { ErrorNotice } from "@/components/ui/StatusViews";
-import type { BasePointKind } from "@/types";
+import type { BasePointKind, FieldBossTier } from "@/types";
 import {
   BASE_POINT_KIND_LABELS,
   BASE_POINT_KIND_ORDER,
+  FIELD_BOSS_TIER_LABELS,
+  FIELD_BOSS_TIER_ORDER,
   RADIUS_SLIDER_MAX,
   RADIUS_SLIDER_MIN,
   formTitle,
@@ -34,6 +36,8 @@ interface AdminPlaceFormProps {
   onChange: (patch: Partial<AdminPlaceInput>) => void;
   onSave: () => void;
   onCancel: () => void;
+  /** 「新しく登録する」を押したとき。座標を持たない種類で、マップを押す操作の代わりに使う(マスタの管理 3.3) */
+  onNew: () => void;
   /** 「非表示にする」を押したとき。確かめの枠は呼ぶ側が出す */
   onHide: () => void;
   onRestore: () => void;
@@ -73,6 +77,7 @@ export default function AdminPlaceForm({
   onChange,
   onSave,
   onCancel,
+  onNew,
   onHide,
   onRestore,
 }: AdminPlaceFormProps) {
@@ -97,6 +102,11 @@ export default function AdminPlaceForm({
   return (
     <Panel ornate aria-labelledby={headingId}>
       <SectionHeading eyebrow={editing ? "Edit" : "New"} title={formTitle(spec, editing)} id={headingId} />
+      {!spec.hasCoordinates && editing && (
+        <Button onClick={onNew} disabled={pending} className="mb-3 w-full">
+          新しく登録する
+        </Button>
+      )}
       <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
         {spec.hasBaseKind && (
           <Select
@@ -114,6 +124,20 @@ export default function AdminPlaceForm({
         <Field label={spec.nameRequired ? "名前" : "名前(任意)"} error={errors.nameJa} id={nameId}>
           <input {...fieldProps(nameId, errors.nameJa)} value={input.nameJa} onChange={(e) => onChange({ nameJa: e.target.value })} />
         </Field>
+        {spec.hasTier && (
+          <Select
+            label="分類"
+            value={input.tier}
+            onChange={(e) => onChange({ tier: e.target.value as FieldBossTier })}
+          >
+            {FIELD_BOSS_TIER_ORDER.map((value) => (
+              <option key={value} value={value}>
+                {FIELD_BOSS_TIER_LABELS[value]}
+              </option>
+            ))}
+          </Select>
+        )}
+        {spec.hasCoordinates && (
         <div className="flex gap-3">
           <Field label="X" error={errors.x} id={xId}>
             <input
@@ -132,6 +156,7 @@ export default function AdminPlaceForm({
             />
           </Field>
         </div>
+        )}
         {spec.hasRadius && (
           <Field label={`半径 ${input.radius}`} error={errors.radius} id={radiusId}>
             <input

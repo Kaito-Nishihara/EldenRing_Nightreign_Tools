@@ -3,6 +3,7 @@ import {
   ADMIN_PLACE_KINDS,
   BASE_POINT_KIND_LABELS,
   COORDINATE_MESSAGE,
+  FIELD_BOSS_TIER_LABELS,
   NAME_REQUIRED_MESSAGE,
   NAME_TOO_LONG_MESSAGE,
   RADIUS_MESSAGE,
@@ -41,7 +42,7 @@ describe("lib/adminPlaces のマップを押した座標(マスタの管理 3.3)
   });
 
   it("AC-ADM-07: 登録済みの場所を直すときは、入力の欄に小数 2 桁で出す", () => {
-    expect(inputFromPlace(north)).toEqual({ nameJa: "最北", x: "583.00", y: "297.00", radius: 255, baseKind: "major" });
+    expect(inputFromPlace(north)).toEqual({ nameJa: "最北", x: "583.00", y: "297.00", radius: 255, baseKind: "major", tier: "normal" });
   });
 });
 
@@ -50,7 +51,7 @@ describe("lib/adminPlaces の入力の検証(マスタの管理 3.4)", () => {
     const { values, errors } = validateInput(zones, { ...emptyInput(), nameJa: " 最北 ", x: "583.5", y: "297", radius: 150 });
 
     expect(errors).toEqual({});
-    expect(values).toEqual({ nameJa: "最北", x: 583.5, y: 297, radius: 150, baseKind: "major" });
+    expect(values).toEqual({ nameJa: "最北", x: 583.5, y: 297, radius: 150, baseKind: "major", tier: "normal" });
   });
 
   it("名前が空なら「名前を入れてください」を出す。拠点候補地では名前を省ける", () => {
@@ -85,6 +86,7 @@ describe("lib/adminPlaces の種類ごとの違い(マスタの管理 3.2、4.2)
       y: 297,
       radius: 150,
       baseKind: "major",
+      tier: "normal",
       mapId: "normal",
       iconPath: north.iconPath,
     });
@@ -101,7 +103,7 @@ describe("lib/adminPlaces の種類ごとの違い(マスタの管理 3.2、4.2)
 
   it("isHidden を省くと、送る本文に入らない", () => {
     const body = JSON.stringify(
-      ADMIN_PLACE_KINDS["spawn-points"].toRequest({ nameJa: "北", x: 1, y: 2, radius: 255, baseKind: "major", mapId: "normal", iconPath: null })
+      ADMIN_PLACE_KINDS["spawn-points"].toRequest({ nameJa: "北", x: 1, y: 2, radius: 255, baseKind: "major", tier: "normal", mapId: "normal", iconPath: null })
     );
 
     expect(JSON.parse(body)).toEqual({ nameJa: "北", x: 1, y: 2 });
@@ -130,7 +132,7 @@ describe("lib/adminPlaces の種類ごとの違い(マスタの管理 3.2、4.2)
 
     expect(place.baseKind).toBe("field_boss");
     expect(inputFromPlace(place).baseKind).toBe("field_boss");
-    expect(bases.toRequest({ nameJa: null, x: 247, y: 198, radius: 255, baseKind: "field_boss", mapId: "normal", iconPath: null })).toEqual({
+    expect(bases.toRequest({ nameJa: null, x: 247, y: 198, radius: 255, baseKind: "field_boss", tier: "normal", mapId: "normal", iconPath: null })).toEqual({
       mapId: "normal",
       kind: "field_boss",
       nameJa: null,
@@ -150,5 +152,43 @@ describe("lib/adminPlaces の種類ごとの違い(マスタの管理 3.2、4.2)
       "小",
       "強",
     ]);
+  });
+});
+
+describe("lib/adminPlaces のフィールドボス(マスタの管理 3.2、3.4、決定の記録 0019)", () => {
+  const fieldBosses = ADMIN_PLACE_KINDS["field-bosses"];
+
+  it("座標を持たないので、X と Y が空でも誤りにせず、名前と分類だけを確かめる", () => {
+    const { values, errors } = validateInput(fieldBosses, { ...emptyInput(), nameJa: " 祖霊 ", tier: "dreadful" });
+
+    expect(errors).toEqual({});
+    expect(values?.nameJa).toBe("祖霊");
+    expect(values?.tier).toBe("dreadful");
+  });
+
+  it("名前が空なら「名前を入れてください」を出す", () => {
+    expect(validateInput(fieldBosses, emptyInput()).errors).toEqual({ nameJa: NAME_REQUIRED_MESSAGE });
+  });
+
+  it("新しく登録するときの分類は通常にする", () => {
+    expect(emptyInput().tier).toBe("normal");
+  });
+
+  it("分類を tier で受け取り、名前と分類と isHidden だけを送る", () => {
+    const boss = fieldBosses.fromDto({ id: 12, nameJa: "黄金樹の化身", tier: "dreadful", isHidden: false });
+
+    expect(boss.tier).toBe("dreadful");
+    expect(inputFromPlace(boss).tier).toBe("dreadful");
+    expect(
+      JSON.parse(
+        JSON.stringify(
+          fieldBosses.toRequest({ nameJa: "黄金樹の化身", x: 0, y: 0, radius: 255, baseKind: "major", tier: "dreadful", mapId: "normal", iconPath: null, isHidden: true })
+        )
+      )
+    ).toEqual({ nameJa: "黄金樹の化身", tier: "dreadful", isHidden: true });
+  });
+
+  it("分類の名前は「通常」と「恐るべき強敵」", () => {
+    expect(FIELD_BOSS_TIER_LABELS).toEqual({ normal: "通常", dreadful: "恐るべき強敵" });
   });
 });

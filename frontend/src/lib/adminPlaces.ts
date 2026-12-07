@@ -1,6 +1,7 @@
-import type { AdminPlaceDtoMap, AdminPlaceKind, BasePointKind } from "@/types";
+import type { AdminPlaceDtoMap, AdminPlaceKind, BasePointKind, FieldBossTier } from "@/types";
 
-// マスタの管理の画面で、4 種類の場所を同じ形で扱うための決まり(マスタの管理 3.2、3.4)
+// マスタの管理の画面で、管理する種類を同じ形で扱うための決まり(マスタの管理 3.2、3.4)。
+// 座標を持たないフィールドボスも、座標の欄を出さない種類として同じ表で扱う(決定の記録 0019)
 
 /** 座標と半径の範囲。座標空間は 1024 四方(決定の記録 0004) */
 export const COORDINATE_MIN = 0;
@@ -34,9 +35,20 @@ export const BASE_POINT_KIND_LABELS: Record<BasePointKind, { label: string; mark
   field_boss: { label: "強敵", mark: "強" },
 };
 
+/** フィールドボスの分類を選ぶ欄の並びと、新しく登録するときの分類(マスタの管理 3.2) */
+export const FIELD_BOSS_TIER_ORDER: readonly FieldBossTier[] = ["normal", "dreadful"];
+export const DEFAULT_FIELD_BOSS_TIER: FieldBossTier = "normal";
+
+/** フィールドボスの分類の名前 */
+export const FIELD_BOSS_TIER_LABELS: Record<FieldBossTier, string> = {
+  normal: "通常",
+  dreadful: "恐るべき強敵",
+};
+
 /**
  * 画面の中で扱う場所の形。種類にない項目は null にする。
  * 収縮候補地の中心も x と y に入れる。
+ * 座標を持たない種類(フィールドボス)では x と y を 0 にし、画面には出さず、送りもしない。
  */
 export interface AdminPlace {
   id: number;
@@ -51,6 +63,8 @@ export interface AdminPlace {
   baseKind: BasePointKind | null;
   /** 収縮候補地だけ。画面では直さず、修正のときにそのまま送り返す */
   iconPath: string | null;
+  /** フィールドボスだけ */
+  tier: FieldBossTier | null;
   isHidden: boolean;
 }
 
@@ -62,6 +76,8 @@ export interface AdminPlaceInput {
   radius: number;
   /** 拠点候補地だけが使う。選択の欄で選ぶので、誤った値は入らない */
   baseKind: BasePointKind;
+  /** フィールドボスだけが使う。選択の欄で選ぶので、誤った値は入らない */
+  tier: FieldBossTier;
 }
 
 export type AdminPlaceErrors = Partial<Record<keyof AdminPlaceInput, string>>;
@@ -73,6 +89,7 @@ export interface AdminPlaceValues {
   y: number;
   radius: number;
   baseKind: BasePointKind;
+  tier: FieldBossTier;
 }
 
 /** 管理用の API に送る値。isHidden を省くと、登録では表示中、修正では今のまま(マスタの管理 4.2) */
@@ -88,26 +105,32 @@ export interface AdminPlaceKindSpec<K extends AdminPlaceKind = AdminPlaceKind> {
   label: string;
   /** 名前が必須か。拠点候補地では任意 */
   nameRequired: boolean;
+  /** 座標を持つか。持たない種類は、マップを出さず、X と Y の欄も出さない(マスタの管理 3.2) */
+  hasCoordinates: boolean;
   hasRadius: boolean;
   /** マップの種類(通常、各地変)ごとに持つか */
   hasMap: boolean;
   /** 大拠点、小拠点、強敵の種類を持つか */
   hasBaseKind: boolean;
+  /** 通常と恐るべき強敵の分類を持つか */
+  hasTier: boolean;
   // 種類を決めずに扱えるよう、メソッドの書き方にする(引数の型を厳しく比べない)
   fromDto(dto: AdminPlaceDtoMap[K]): AdminPlace;
   toRequest(values: AdminPlaceSaveValues): object;
 }
 
-const BASE = { radius: null, mapId: null, baseKind: null, iconPath: null } as const;
+const BASE = { radius: null, mapId: null, baseKind: null, iconPath: null, tier: null } as const;
 
 export const ADMIN_PLACE_KINDS: { [K in AdminPlaceKind]: AdminPlaceKindSpec<K> } = {
   "spawn-points": {
     kind: "spawn-points",
     label: "開始地点",
     nameRequired: true,
+    hasCoordinates: true,
     hasRadius: false,
     hasMap: false,
     hasBaseKind: false,
+    hasTier: false,
     fromDto: (d) => ({ ...BASE, id: d.id, nameJa: d.nameJa, x: d.x, y: d.y, isHidden: d.isHidden }),
     toRequest: (v) => ({ nameJa: v.nameJa, x: v.x, y: v.y, isHidden: v.isHidden }),
   },
@@ -115,9 +138,11 @@ export const ADMIN_PLACE_KINDS: { [K in AdminPlaceKind]: AdminPlaceKindSpec<K> }
     kind: "shrink-zones",
     label: "収縮候補地",
     nameRequired: true,
+    hasCoordinates: true,
     hasRadius: true,
     hasMap: false,
     hasBaseKind: false,
+    hasTier: false,
     fromDto: (d) => ({
       ...BASE,
       id: d.id,
@@ -134,9 +159,11 @@ export const ADMIN_PLACE_KINDS: { [K in AdminPlaceKind]: AdminPlaceKindSpec<K> }
     kind: "second-shrink-points",
     label: "第二収縮地点",
     nameRequired: true,
+    hasCoordinates: true,
     hasRadius: false,
     hasMap: false,
     hasBaseKind: false,
+    hasTier: false,
     fromDto: (d) => ({ ...BASE, id: d.id, nameJa: d.nameJa, x: d.x, y: d.y, isHidden: d.isHidden }),
     toRequest: (v) => ({ nameJa: v.nameJa, x: v.x, y: v.y, isHidden: v.isHidden }),
   },
@@ -144,9 +171,11 @@ export const ADMIN_PLACE_KINDS: { [K in AdminPlaceKind]: AdminPlaceKindSpec<K> }
     kind: "base-points",
     label: "拠点候補地",
     nameRequired: false,
+    hasCoordinates: true,
     hasRadius: false,
     hasMap: true,
     hasBaseKind: true,
+    hasTier: false,
     fromDto: (d) => ({
       ...BASE,
       id: d.id,
@@ -159,6 +188,18 @@ export const ADMIN_PLACE_KINDS: { [K in AdminPlaceKind]: AdminPlaceKindSpec<K> }
     }),
     toRequest: (v) => ({ mapId: v.mapId, kind: v.baseKind, nameJa: v.nameJa, x: v.x, y: v.y, isHidden: v.isHidden }),
   },
+  "field-bosses": {
+    kind: "field-bosses",
+    label: "フィールドボス",
+    nameRequired: true,
+    hasCoordinates: false,
+    hasRadius: false,
+    hasMap: false,
+    hasBaseKind: false,
+    hasTier: true,
+    fromDto: (d) => ({ ...BASE, id: d.id, nameJa: d.nameJa, x: 0, y: 0, tier: d.tier, isHidden: d.isHidden }),
+    toRequest: (v) => ({ nameJa: v.nameJa, tier: v.tier, isHidden: v.isHidden }),
+  },
 };
 
 /** 種類を切り替える順(マスタの管理 3.2) */
@@ -167,6 +208,7 @@ export const ADMIN_PLACE_KIND_ORDER: readonly AdminPlaceKind[] = [
   "shrink-zones",
   "second-shrink-points",
   "base-points",
+  "field-bosses",
 ];
 
 /** 座標を入力の欄に出す形(小数 2 桁)にする */
@@ -181,7 +223,14 @@ export function pickedCoordinate(value: number): number {
 }
 
 export function emptyInput(): AdminPlaceInput {
-  return { nameJa: "", x: "", y: "", radius: DEFAULT_RADIUS, baseKind: DEFAULT_BASE_POINT_KIND };
+  return {
+    nameJa: "",
+    x: "",
+    y: "",
+    radius: DEFAULT_RADIUS,
+    baseKind: DEFAULT_BASE_POINT_KIND,
+    tier: DEFAULT_FIELD_BOSS_TIER,
+  };
 }
 
 /** 登録済みの場所を直すときの、入力の欄の値 */
@@ -192,6 +241,7 @@ export function inputFromPlace(place: AdminPlace): AdminPlaceInput {
     y: formatCoordinate(place.y),
     radius: place.radius ?? DEFAULT_RADIUS,
     baseKind: place.baseKind ?? DEFAULT_BASE_POINT_KIND,
+    tier: place.tier ?? DEFAULT_FIELD_BOSS_TIER,
   };
 }
 
@@ -218,15 +268,19 @@ export function validateInput(
   if (name.length === 0 && spec.nameRequired) errors.nameJa = NAME_REQUIRED_MESSAGE;
   else if (name.length > NAME_MAX_LENGTH) errors.nameJa = NAME_TOO_LONG_MESSAGE;
 
-  const x = parseCoordinate(input.x);
-  const y = parseCoordinate(input.y);
+  // 座標を持たない種類では、座標の欄を出さないので確かめない
+  const x = spec.hasCoordinates ? parseCoordinate(input.x) : 0;
+  const y = spec.hasCoordinates ? parseCoordinate(input.y) : 0;
   if (x === null) errors.x = COORDINATE_MESSAGE;
   if (y === null) errors.y = COORDINATE_MESSAGE;
 
   if (spec.hasRadius && !(input.radius >= RADIUS_MIN && input.radius <= RADIUS_MAX)) errors.radius = RADIUS_MESSAGE;
 
   if (Object.keys(errors).length > 0 || x === null || y === null) return { values: null, errors };
-  return { values: { nameJa: name.length > 0 ? name : null, x, y, radius: input.radius, baseKind: input.baseKind }, errors };
+  return {
+    values: { nameJa: name.length > 0 ? name : null, x, y, radius: input.radius, baseKind: input.baseKind, tier: input.tier },
+    errors,
+  };
 }
 
 /** 一覧と題に出す名前。名前のない拠点候補地は番号で出す */

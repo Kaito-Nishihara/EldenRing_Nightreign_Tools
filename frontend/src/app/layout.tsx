@@ -1,30 +1,16 @@
 import type { Metadata } from "next";
-import { Cinzel, Noto_Sans_JP, Shippori_Mincho_B1 } from "next/font/google";
+// 書体は @fontsource のパッケージから読み、自分のサイトから配る(画面の共通仕様 3.3、決定の記録 0020)。
+// next/font/google はビルドのときに千件を超えるファイルを同時に取りに行き、手元の Docker では通らないため使わない。
+// 使う太さの CSS だけを読む。日本語の書体は文字の範囲ごとに分かれていて、ブラウザは画面に出る文字の範囲だけを読む
+import "@fontsource/noto-sans-jp/400.css";
+import "@fontsource/noto-sans-jp/700.css";
+import "@fontsource/shippori-mincho-b1/600.css";
+import "@fontsource/shippori-mincho-b1/800.css";
+// 英字の飾り(NIGHTREIGN、DAY I)だけに使う
+import "@fontsource/cinzel/500.css";
+import "@fontsource/cinzel/700.css";
 import SiteHeader from "@/components/layout/SiteHeader";
 import "./globals.css";
-
-// 書体は next/font で自分のサイトから配る(画面の共通仕様 3.3)
-const notoSansJp = Noto_Sans_JP({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  variable: "--font-noto-sans-jp",
-  display: "swap",
-});
-
-const shipporiMincho = Shippori_Mincho_B1({
-  weight: ["600", "800"],
-  subsets: ["latin"],
-  variable: "--font-shippori-mincho",
-  display: "swap",
-});
-
-// 英字の飾り(NIGHTREIGN、DAY I)だけに使う
-const cinzel = Cinzel({
-  weight: ["500", "700"],
-  subsets: ["latin"],
-  variable: "--font-cinzel",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "収縮パターン帳 | Nightreign Tools",
@@ -42,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ja" className={`${notoSansJp.variable} ${shipporiMincho.variable} ${cinzel.variable}`}>
+    <html lang="ja">
       <body className="flex h-dvh flex-col antialiased">
         <SiteHeader />
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>

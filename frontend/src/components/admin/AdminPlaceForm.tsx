@@ -15,6 +15,7 @@ import {
   RADIUS_SLIDER_MAX,
   RADIUS_SLIDER_MIN,
   formTitle,
+  isNameRequired,
   type AdminPlace,
   type AdminPlaceErrors,
   type AdminPlaceInput,
@@ -121,7 +122,7 @@ export default function AdminPlaceForm({
             ))}
           </Select>
         )}
-        <Field label={spec.nameRequired ? "名前" : "名前(任意)"} error={errors.nameJa} id={nameId}>
+        <Field label={isNameRequired(spec, input) ? "名前" : "名前(任意)"} error={errors.nameJa} id={nameId}>
           <input {...fieldProps(nameId, errors.nameJa)} value={input.nameJa} onChange={(e) => onChange({ nameJa: e.target.value })} />
         </Field>
         {spec.hasTier && (

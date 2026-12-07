@@ -138,6 +138,43 @@ describe("マスタの管理の画面(マスタの管理 3 章)", () => {
     expect((screen.getByLabelText("名前") as HTMLInputElement).value).toBe("");
   });
 
+  it("AC-ADM-41: 拠点候補地で種類に「固定」を選び、名前に「封牢」と入れて保存すると、kind を fixed で送り、一覧の行に「固定」と出る", async () => {
+    saveAdminKey("correct-admin-key-0001");
+    adminCreatePlace.mockResolvedValue({ id: 1002, mapId: "normal", kind: "fixed", nameJa: "封牢", x: 300, y: 700, isHidden: false });
+    render(<AdminPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "拠点候補地" }));
+    fireEvent.change(screen.getByLabelText("種類"), { target: { value: "fixed" } });
+    fireEvent.change(screen.getByLabelText("名前"), { target: { value: "封牢" } });
+    fireEvent.change(screen.getByLabelText("X"), { target: { value: "300" } });
+    fireEvent.change(screen.getByLabelText("Y"), { target: { value: "700" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+
+    expect(await screen.findByRole("button", { name: "封牢" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "固定" })).toBeTruthy();
+    expect(adminCreatePlace).toHaveBeenCalledWith(
+      "base-points",
+      { mapId: "normal", kind: "fixed", nameJa: "封牢", x: 300, y: 700, isHidden: undefined },
+      "correct-admin-key-0001"
+    );
+  });
+
+  it("AC-ADM-42: 拠点候補地で種類に「固定」を選び、名前を空のまま保存すると、名前の欄の下に誤りを出して送らない", async () => {
+    saveAdminKey("correct-admin-key-0001");
+    render(<AdminPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "拠点候補地" }));
+    expect(screen.getByLabelText("名前(任意)")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("種類"), { target: { value: "fixed" } });
+    fireEvent.change(screen.getByLabelText("X"), { target: { value: "300" } });
+    fireEvent.change(screen.getByLabelText("Y"), { target: { value: "700" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+
+    expect(screen.getByText("名前を入れてください")).toBeTruthy();
+    expect(screen.getByLabelText("名前").getAttribute("aria-invalid")).toBe("true");
+    expect(adminCreatePlace).not.toHaveBeenCalled();
+  });
+
   it("確かめの枠で「やめる」を押すと、送らずに閉じる", async () => {
     saveAdminKey("correct-admin-key-0001");
     render(<AdminPage />);

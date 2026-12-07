@@ -25,7 +25,7 @@ export const RADIUS_MESSAGE = `${RADIUS_MIN} から ${RADIUS_MAX} の数を入�
 export const NORMAL_MAP_ID = "normal";
 
 /** 拠点の種類を選ぶ欄の並びと、新しく登録するときの種類(マスタの管理 3.2) */
-export const BASE_POINT_KIND_ORDER: readonly BasePointKind[] = ["major", "minor", "field_boss"];
+export const BASE_POINT_KIND_ORDER: readonly BasePointKind[] = ["major", "minor", "field_boss", "fixed"];
 export const DEFAULT_BASE_POINT_KIND: BasePointKind = "major";
 
 /** 拠点の種類の名前と、マップの印の丸に出す字(画面の共通仕様 3.8) */
@@ -33,6 +33,7 @@ export const BASE_POINT_KIND_LABELS: Record<BasePointKind, { label: string; mark
   major: { label: "大拠点", mark: "大" },
   minor: { label: "小拠点", mark: "小" },
   field_boss: { label: "強敵", mark: "強" },
+  fixed: { label: "固定", mark: "固" },
 };
 
 /** フィールドボスの分類を選ぶ欄の並びと、新しく登録するときの分類(マスタの管理 3.2) */
@@ -103,7 +104,7 @@ export interface AdminPlaceSaveValues extends AdminPlaceValues {
 export interface AdminPlaceKindSpec<K extends AdminPlaceKind = AdminPlaceKind> {
   kind: K;
   label: string;
-  /** 名前が必須か。拠点候補地では任意 */
+  /** 名前が必須か。拠点候補地では任意(種類が固定のときだけ必須。isNameRequired で決める) */
   nameRequired: boolean;
   /** 座標を持つか。持たない種類は、マップを出さず、X と Y の欄も出さない(マスタの管理 3.2) */
   hasCoordinates: boolean;
@@ -256,6 +257,14 @@ function parseCoordinate(text: string): number | null {
 }
 
 /**
+ * 名前が必須か(マスタの管理 3.4)。
+ * 拠点候補地の固定は、どの施設かを名前でしか見分けられないので、種類が固定のときだけ必須にする(決定の記録 0021)
+ */
+export function isNameRequired(spec: AdminPlaceKindSpec, input: AdminPlaceInput): boolean {
+  return spec.nameRequired || (spec.hasBaseKind && input.baseKind === "fixed");
+}
+
+/**
  * 入力の欄の値を確かめる(マスタの管理 3.4)。
  * 誤りがなければ values に送れる値を入れ、あれば errors に欄ごとの文言を入れる。
  */
@@ -265,7 +274,7 @@ export function validateInput(
 ): { values: AdminPlaceValues | null; errors: AdminPlaceErrors } {
   const errors: AdminPlaceErrors = {};
   const name = input.nameJa.trim();
-  if (name.length === 0 && spec.nameRequired) errors.nameJa = NAME_REQUIRED_MESSAGE;
+  if (name.length === 0 && isNameRequired(spec, input)) errors.nameJa = NAME_REQUIRED_MESSAGE;
   else if (name.length > NAME_MAX_LENGTH) errors.nameJa = NAME_TOO_LONG_MESSAGE;
 
   // 座標を持たない種類では、座標の欄を出さないので確かめない

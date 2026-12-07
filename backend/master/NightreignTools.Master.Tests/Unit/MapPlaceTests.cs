@@ -131,4 +131,31 @@ public class MapPlaceTests
 
         Assert.Equal(Now, point.HiddenAt);
     }
+
+    [Fact]
+    public void 固定の拠点は名前がなければ400にしほかの種類は名前を省ける()
+    {
+        var error = Assert.Throws<BusinessRuleException>(() => BasePoint.Create(BasePoint.NormalMapId, BasePointKinds.Fixed, " ", 512m, 512m));
+
+        Assert.Equal(ManagedMaster.NameRequiredMessage, error.Message);
+        Assert.Null(BasePoint.Create(BasePoint.NormalMapId, BasePointKinds.Major, null, 512m, 512m).NameJa);
+    }
+
+    [Fact]
+    public void 名前のない大拠点を固定に直すときは400にして何も変えない()
+    {
+        var point = BasePoint.Create(BasePoint.NormalMapId, BasePointKinds.Major, null, 100m, 100m);
+
+        Assert.Throws<BusinessRuleException>(() => point.Update(BasePoint.NormalMapId, BasePointKinds.Fixed, null, 100m, 100m));
+
+        Assert.Equal(BasePointKinds.Major, point.Kind);
+    }
+
+    [Fact]
+    public void 固定の拠点を名前つきで作ると種類はfixedになる()
+    {
+        var point = BasePoint.Create(BasePoint.NormalMapId, "fixed", " 封牢 ", 300m, 700m);
+
+        Assert.Equal((BasePointKinds.Fixed, "封牢"), (point.Kind, point.NameJa));
+    }
 }

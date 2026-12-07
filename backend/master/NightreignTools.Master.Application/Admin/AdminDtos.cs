@@ -69,6 +69,17 @@ public sealed record SaveBasePointRequest(
     bool? IsHidden);
 
 /// <summary>
+/// フィールドボスの登録と修正の入力。
+/// </summary>
+/// <param name="NameJa">日本語の名前。必須。前後の空白を除いて 100 文字まで。</param>
+/// <param name="Tier">分類。必須。normal か dreadful。</param>
+/// <param name="IsHidden">非表示にするか。省くと、登録では表示中、修正では今のまま。</param>
+public sealed record SaveFieldBossRequest(
+    string? NameJa,
+    string? Tier,
+    bool? IsHidden);
+
+/// <summary>
 /// 管理用の開始地点。
 /// </summary>
 /// <param name="Id">識別子。</param>
@@ -111,3 +122,12 @@ public sealed record AdminSecondShrinkPointDto(int Id, string NameJa, decimal X,
 /// <param name="Y">Y 座標(1024 四方の座標空間)。</param>
 /// <param name="IsHidden">非表示か。</param>
 public sealed record AdminBasePointDto(int Id, string MapId, string Kind, string? NameJa, decimal X, decimal Y, bool IsHidden);
+
+/// <summary>
+/// 管理用のフィールドボス。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="Tier">分類。normal は通常のフィールドボス、dreadful は恐るべき強敵。</param>
+/// <param name="IsHidden">非表示か。</param>
+public sealed record AdminFieldBossDto(int Id, string NameJa, string Tier, bool IsHidden);

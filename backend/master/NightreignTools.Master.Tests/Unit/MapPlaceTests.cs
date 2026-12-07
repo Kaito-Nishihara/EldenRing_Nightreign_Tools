@@ -60,7 +60,7 @@ public class MapPlaceTests
     {
         var error = Assert.Throws<BusinessRuleException>(() => SpawnPoint.Create(name, 1m, 1m));
 
-        Assert.Equal(MapPlace.NameRequiredMessage, error.Message);
+        Assert.Equal(ManagedMaster.NameRequiredMessage, error.Message);
     }
 
     [Fact]

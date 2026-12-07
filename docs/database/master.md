@@ -4,7 +4,7 @@
 手で直さない。説明を変えるときは、Domain のエンティティの `<summary>` を直して作り直す([データベースの共通仕様](../design/common-database.md) 5.8)。
 
 - **データベース**: `nightreign_master`
-- **テーブル**: 8
+- **テーブル**: 9
 
 ## game.base_points
 
@@ -88,6 +88,30 @@
 索引: なし
 
 検査の制約: なし
+
+## game.field_bosses
+
+強敵の場所に出るフィールドボス。通常のフィールドボスと恐るべき強敵の分類を持つ。出るボスは毎回変わるので、場所とは結び付けない(決定の記録 0019)。
+
+| 列 | 型 | NULL | 既定値 | 説明 |
+|---|---|---|---|---|
+| `id` | `integer` | 許さない | 自動の採番(identity) | 識別子。初期データは 1000 以下、管理の画面で足した行は 1001 から。 |
+| `hidden_at` | `timestamp with time zone` | 許す |  | 非表示にした日時。null は表示中。 |
+| `created_at` | `timestamp with time zone` | 許さない | `now()` | 行を作った日時(UTC)。データベースの既定値で入る。 |
+| `name_ja` | `character varying(100)` | 許さない |  | 日本語の名前。 |
+| `tier` | `character varying(20)` | 許さない |  | 分類。normal は通常のフィールドボス、dreadful は恐るべき強敵。 |
+
+主キー: `id`
+
+外部キー: なし
+
+索引: なし
+
+検査の制約:
+
+| 名前 | 式 |
+|---|---|
+| `ck_field_bosses_tier` | `tier IN ('normal', 'dreadful')` |
 
 ## game.jihen
 

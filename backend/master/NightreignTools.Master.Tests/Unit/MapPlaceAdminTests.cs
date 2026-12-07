@@ -165,11 +165,34 @@ public class MapPlaceAdminTests
         Assert.Equal("x は必須です", error.Message);
     }
 
+    [Fact]
+    public async Task フィールドボスを登録すると名前と分類を返し初めは表示中にする()
+    {
+        var admin = new FieldBossAdmin(_repository, _clock);
+
+        var created = await admin.CreateAsync(new SaveFieldBossRequest("試しのボス", "dreadful", null), CancellationToken.None);
+
+        Assert.Equal(("試しのボス", FieldBossTiers.Dreadful, false), (created.NameJa, created.Tier, created.IsHidden));
+        Assert.Equal(1, _repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task フィールドボスの分類を誤ると400にして保存しない()
+    {
+        var admin = new FieldBossAdmin(_repository, _clock);
+
+        var error = await Assert.ThrowsAsync<BusinessRuleException>(
+            () => admin.CreateAsync(new SaveFieldBossRequest("試しのボス", "unknown", null), CancellationToken.None));
+
+        Assert.Equal("分類を選んでください", error.Message);
+        Assert.Equal(0, _repository.SaveCount);
+    }
+
     private sealed class FakeRepository : IMapPlaceAdminRepository
     {
         private int _nextId = 1001;
 
-        public List<MapPlace> Places { get; } = [];
+        public List<ManagedMaster> Places { get; } = [];
 
         public HashSet<string> JihenIds { get; } = [];
 
@@ -182,21 +205,21 @@ public class MapPlaceAdminTests
         /// <typeparam name="TPlace">場所の種類。</typeparam>
         /// <param name="place">置く行。</param>
         /// <returns>識別子を振った行。</returns>
-        public TPlace Seed<TPlace>(TPlace place) where TPlace : MapPlace
+        public TPlace Seed<TPlace>(TPlace place) where TPlace : ManagedMaster
         {
             Add(place);
             return place;
         }
 
-        public Task<IReadOnlyList<TPlace>> ListAsync<TPlace>(CancellationToken cancellationToken) where TPlace : MapPlace =>
+        public Task<IReadOnlyList<TPlace>> ListAsync<TPlace>(CancellationToken cancellationToken) where TPlace : ManagedMaster =>
             Task.FromResult<IReadOnlyList<TPlace>>(Places.OfType<TPlace>().OrderBy(p => p.Id).ToList());
 
-        public Task<TPlace?> FindAsync<TPlace>(int id, CancellationToken cancellationToken) where TPlace : MapPlace =>
+        public Task<TPlace?> FindAsync<TPlace>(int id, CancellationToken cancellationToken) where TPlace : ManagedMaster =>
             Task.FromResult(Places.OfType<TPlace>().SingleOrDefault(p => p.Id == id));
 
-        public void Add<TPlace>(TPlace place) where TPlace : MapPlace
+        public void Add<TPlace>(TPlace place) where TPlace : ManagedMaster
         {
-            typeof(MapPlace).GetProperty(nameof(MapPlace.Id))!.SetValue(place, _nextId++);
+            typeof(ManagedMaster).GetProperty(nameof(ManagedMaster.Id))!.SetValue(place, _nextId++);
             Places.Add(place);
         }
 

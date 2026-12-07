@@ -14,7 +14,7 @@ namespace NightreignTools.Master.Tests.Integration;
 public class SeedDataTests(MasterServiceFactory factory) : IClassFixture<MasterServiceFactory>
 {
     [Fact]
-    public async Task 初期データの件数が旧版のマイグレーションと決定の記録0018と一致する()
+    public async Task 初期データの件数が旧版のマイグレーションと決定の記録0018と0019と一致する()
     {
         await using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MasterDbContext>();
@@ -28,6 +28,20 @@ public class SeedDataTests(MasterServiceFactory factory) : IClassFixture<MasterS
         Assert.Equal(37, await db.BasePoints.CountAsync(b => b.MapId == BasePoint.NormalMapId));
         Assert.Equal(35, await db.NightBosses.CountAsync());
         Assert.Equal(14, await db.NightBosses.CountAsync(n => n.Day == 1));
+        Assert.Equal(22, await db.FieldBosses.CountAsync());
+        Assert.Equal(11, await db.FieldBosses.CountAsync(b => b.Tier == FieldBossTiers.Dreadful));
+    }
+
+    [Fact]
+    public async Task フィールドボスの分類が決まった値でない行は検査の制約で拒まれる()
+    {
+        factory.CreateClient();
+
+        var exception = await Record.ExceptionAsync(() => TestDatabase.QueryAsync(
+            "INSERT INTO game.field_bosses (name_ja, tier) VALUES ('試しのボス', 'unknown') RETURNING id"));
+
+        Assert.NotNull(exception);
+        Assert.Contains("ck_field_bosses_tier", exception.Message);
     }
 
     [Fact]

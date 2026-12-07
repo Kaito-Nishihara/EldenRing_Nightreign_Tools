@@ -739,6 +739,210 @@ namespace NightreignTools.Master.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NightreignTools.Master.Domain.Entities.FieldBoss", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasComment("識別子。初期データは 1000 以下、管理の画面で足した行は 1001 から。");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.HasIdentityOptions(b.Property<int>("Id"), 1001L, null, null, null, null, null);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("行を作った日時(UTC)。データベースの既定値で入る。");
+
+                    b.Property<DateTime?>("HiddenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hidden_at")
+                        .HasComment("非表示にした日時。null は表示中。");
+
+                    b.Property<string>("NameJa")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_ja")
+                        .HasComment("日本語の名前。");
+
+                    b.Property<string>("Tier")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tier")
+                        .HasComment("分類。normal は通常のフィールドボス、dreadful は恐るべき強敵。");
+
+                    b.HasKey("Id")
+                        .HasName("pk_field_bosses");
+
+                    b.ToTable("field_bosses", "game", t =>
+                        {
+                            t.HasComment("強敵の場所に出るフィールドボス。通常のフィールドボスと恐るべき強敵の分類を持つ。出るボスは毎回変わるので、場所とは結び付けない(決定の記録 0019)。");
+
+                            t.HasCheckConstraint("ck_field_bosses_tier", "tier IN ('normal', 'dreadful')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "亜人の女王",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "黄金カバ",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "王配の赤狼",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "黒き刃の刺客",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "ザミェルの古英雄",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "獅子の混種",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "接ぎ木の貴公子",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "ミランダフラワー",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "夜の騎兵",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "王族の幽鬼",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "老獅子",
+                            Tier = "normal"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "黄金樹の化身",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "カーリアの親衛騎士",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "丘陵の飛竜",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "黒き剣の眷属",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "死儀礼の鳥",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "鈴玉狩り",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "祖霊",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "爛れた樹霊",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "ツリーガード",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "溶岩土竜",
+                            Tier = "dreadful"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            NameJa = "竜のツリーガード",
+                            Tier = "dreadful"
+                        });
+                });
+
             modelBuilder.Entity("NightreignTools.Master.Domain.Entities.Jihen", b =>
                 {
                     b.Property<string>("Id")

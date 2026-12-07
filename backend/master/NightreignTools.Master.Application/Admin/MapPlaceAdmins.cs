@@ -3,7 +3,7 @@ using NightreignTools.SharedKernel;
 
 namespace NightreignTools.Master.Application.Admin;
 
-// 種類ごとの管理(マスタの管理 4.2)。共通の流れは MapPlaceAdmin にあり、ここには種類ごとの違いだけを書く
+// 種類ごとの管理(マスタの管理 4.2)。共通の流れは MapPlaceAdmin にあり、ここには種類ごとの違いだけを書く。フィールドボスもここに置く
 
 /// <summary>
 /// 開始地点の管理
@@ -105,4 +105,24 @@ internal sealed class BasePointAdmin(IMapPlaceAdminRepository repository, TimePr
     /// <returns>前後の空白を除いたマップの識別子。</returns>
     private static string MapId(SaveBasePointRequest r) =>
         string.IsNullOrWhiteSpace(r.MapId) ? BasePoint.NormalMapId : r.MapId.Trim();
+}
+
+/// <summary>
+/// フィールドボスの管理。
+/// 座標を持たないので、名前と分類だけを確かめる(決定の記録 0019)
+/// </summary>
+/// <param name="repository">フィールドボスを出し入れする。</param>
+/// <param name="clock">非表示にした日時を決める。</param>
+internal sealed class FieldBossAdmin(IMapPlaceAdminRepository repository, TimeProvider clock)
+    : MapPlaceAdmin<FieldBoss, SaveFieldBossRequest, AdminFieldBossDto>(repository, clock)
+{
+    protected override string Label => "フィールドボス";
+
+    protected override FieldBoss Create(SaveFieldBossRequest r) => FieldBoss.Create(r.NameJa, r.Tier);
+
+    protected override void Update(FieldBoss boss, SaveFieldBossRequest r) => boss.Update(r.NameJa, r.Tier);
+
+    protected override bool? IsHidden(SaveFieldBossRequest r) => r.IsHidden;
+
+    protected override AdminFieldBossDto ToDto(FieldBoss b) => new(b.Id, b.NameJa, b.Tier, b.IsHidden);
 }

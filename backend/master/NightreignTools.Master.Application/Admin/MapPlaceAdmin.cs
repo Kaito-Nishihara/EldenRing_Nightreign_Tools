@@ -38,17 +38,18 @@ public interface IMapPlaceAdmin<TRequest, TDto>
 }
 
 /// <summary>
-/// 4 つの種類に共通の流れ。種類ごとの違い(作り方、直し方、出力の形)だけを派生のクラスに書く。
+/// 管理の画面で扱う種類に共通の流れ。種類ごとの違い(作り方、直し方、出力の形)だけを派生のクラスに書く。
 /// 種類を足すときは、このクラスを継いだクラスを 1 つ足して登録する。
+/// 座標を持たないフィールドボスも、この流れを使う(決定の記録 0019)。
 /// </summary>
-/// <typeparam name="TPlace">場所の種類のエンティティ。</typeparam>
+/// <typeparam name="TPlace">管理の画面で扱う種類のエンティティ。</typeparam>
 /// <typeparam name="TRequest">登録と修正の入力。</typeparam>
 /// <typeparam name="TDto">管理用の出力。</typeparam>
 /// <param name="repository">場所を出し入れする。</param>
 /// <param name="clock">非表示にした日時を決める。</param>
 internal abstract class MapPlaceAdmin<TPlace, TRequest, TDto>(IMapPlaceAdminRepository repository, TimeProvider clock)
     : IMapPlaceAdmin<TRequest, TDto>
-    where TPlace : MapPlace
+    where TPlace : ManagedMaster
 {
     /// <summary>
     /// 404 の文言に使う種類の名前。

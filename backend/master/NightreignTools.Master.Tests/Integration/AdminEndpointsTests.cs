@@ -218,6 +218,87 @@ public class AdminEndpointsTests(MasterServiceFactory factory) : IClassFixture<M
         Assert.Equal("x は必須です", (await ReadAsync(response)).GetProperty("message").GetString());
     }
 
+    [Fact]
+    public async Task AC_ADM_32_恐るべき強敵のフィールドボスを登録すると201が返りプレイヤー向けの一覧に分類つきで入る()
+    {
+        var client = factory.CreateClientWithServiceKey();
+
+        var response = await client.PostAsJsonAsync("/api/v1/admin/field-bosses", new { nameJa = "試しのボス", tier = "dreadful" });
+
+        var created = await ReadAsync(response);
+        var id = created.GetProperty("id").GetInt32();
+        try
+        {
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.True(id > 1000, "足した行の識別子は 1001 から振る");
+            Assert.Equal(["id", "nameJa", "tier", "isHidden"], created.EnumerateObject().Select(p => p.Name).ToArray());
+            var bosses = await GetArrayAsync(client, "/api/v1/field-bosses");
+            Assert.Contains(bosses, b => b.GetProperty("id").GetInt32() == id
+                && b.GetProperty("nameJa").GetString() == "試しのボス"
+                && b.GetProperty("tier").GetString() == "dreadful");
+        }
+        finally
+        {
+            await DeleteAsync("field_bosses", id);
+        }
+    }
+
+    [Fact]
+    public async Task AC_ADM_33_分類をunknownにしてフィールドボスを登録すると400が返り行が増えない()
+    {
+        var client = factory.CreateClientWithServiceKey();
+        var before = (await GetArrayAsync(client, "/api/v1/admin/field-bosses")).Count;
+
+        var response = await client.PostAsJsonAsync("/api/v1/admin/field-bosses", new { nameJa = "試しのボス", tier = "unknown" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("分類を選んでください", (await ReadAsync(response)).GetProperty("message").GetString());
+        Assert.Equal(before, (await GetArrayAsync(client, "/api/v1/admin/field-bosses")).Count);
+    }
+
+    [Fact]
+    public async Task AC_ADM_34_名前を空にしてフィールドボスを登録すると400が返る()
+    {
+        var client = factory.CreateClientWithServiceKey();
+
+        var response = await client.PostAsJsonAsync("/api/v1/admin/field-bosses", new { nameJa = "", tier = "normal" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("名前を入れてください", (await ReadAsync(response)).GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task AC_ADM_35_フィールドボスを非表示にするとプレイヤー向けから消え管理用には非表示で残る()
+    {
+        var client = factory.CreateClientWithServiceKey();
+        try
+        {
+            var current = await FindAsync(client, "/api/v1/admin/field-bosses", 22);
+            var response = await client.PutAsJsonAsync("/api/v1/admin/field-bosses/22",
+                new { nameJa = current.GetProperty("nameJa").GetString(), tier = current.GetProperty("tier").GetString(), isHidden = true });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.DoesNotContain(await GetArrayAsync(client, "/api/v1/field-bosses"), b => b.GetProperty("id").GetInt32() == 22);
+            var admin = await GetArrayAsync(client, "/api/v1/admin/field-bosses");
+            Assert.True(admin.Single(b => b.GetProperty("id").GetInt32() == 22).GetProperty("isHidden").GetBoolean());
+        }
+        finally
+        {
+            await RestoreSeedAsync("field_bosses", 22);
+        }
+    }
+
+    [Fact]
+    public async Task 存在しないフィールドボスを修正すると404が返る()
+    {
+        var client = factory.CreateClientWithServiceKey();
+
+        var response = await client.PutAsJsonAsync("/api/v1/admin/field-bosses/9999", new { nameJa = "試しのボス", tier = "normal" });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("フィールドボス '9999' は存在しません", (await ReadAsync(response)).GetProperty("message").GetString());
+    }
+
     private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
     {
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

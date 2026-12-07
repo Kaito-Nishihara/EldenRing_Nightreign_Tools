@@ -59,6 +59,7 @@ public class MasterCatalogServiceTests
         public Task<IReadOnlyList<Boss>> GetBossesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Boss>>([]);
         public Task<IReadOnlyList<Jihen>> GetJihenAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Jihen>>([]);
         public Task<IReadOnlyList<NightBoss>> GetNightBossesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<NightBoss>>([]);
+        public Task<IReadOnlyList<FieldBoss>> GetVisibleFieldBossesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FieldBoss>>([]);
         public Task<IReadOnlyList<SpawnPoint>> GetVisibleSpawnPointsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SpawnPoint>>([]);
         public Task<IReadOnlyList<ShrinkZone>> GetVisibleShrinkZonesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ShrinkZone>>([]);
         public Task<IReadOnlyList<SecondShrinkPoint>> GetVisibleSecondShrinkPointsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SecondShrinkPoint>>([]);

@@ -21,7 +21,9 @@ public interface IMasterReadRepository
 
     Task<IReadOnlyList<NightBoss>> GetNightBossesAsync(CancellationToken cancellationToken);
 
-    // マップの上の場所は、非表示の行を除いて返す(決定の記録 0013)
+    // マップの上の場所とフィールドボスは、非表示の行を除いて返す(決定の記録 0013)
+
+    Task<IReadOnlyList<FieldBoss>> GetVisibleFieldBossesAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<SpawnPoint>> GetVisibleSpawnPointsAsync(CancellationToken cancellationToken);
 

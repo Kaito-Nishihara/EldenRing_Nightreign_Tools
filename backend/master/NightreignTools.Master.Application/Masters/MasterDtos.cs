@@ -79,3 +79,11 @@ public sealed record BasePointDto(int Id, string MapId, string Kind, string? Nam
 /// <param name="NameJa">日本語の名前。</param>
 /// <param name="Day">出る日。1 か 2。</param>
 public sealed record NightBossDto(int Id, string NameJa, int Day);
+
+/// <summary>
+/// フィールドボス。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="Tier">分類。normal は通常のフィールドボス、dreadful は恐るべき強敵。</param>
+public sealed record FieldBossDto(int Id, string NameJa, string Tier);

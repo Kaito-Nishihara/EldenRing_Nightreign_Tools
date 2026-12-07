@@ -196,7 +196,7 @@ public class MapPlaceAdminTests
 
         public void Add<TPlace>(TPlace place) where TPlace : MapPlace
         {
-            typeof(MapPlace).GetProperty(nameof(MapPlace.Id))!.SetValue(place, _nextId++);
+            typeof(ManagedMaster).GetProperty(nameof(ManagedMaster.Id))!.SetValue(place, _nextId++);
             Places.Add(place);
         }
 

@@ -48,6 +48,36 @@ public class MasterEndpointsTests(MasterServiceFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task AC_ADM_31_field_bossesは22件を返し通常と恐るべき強敵が11件ずつで先頭は亜人の女王である()
+    {
+        var bosses = await GetArrayAsync("/api/v1/field-bosses");
+
+        Assert.Equal(22, bosses.Count);
+        Assert.Equal(11, bosses.Count(b => b.GetProperty("tier").GetString() == "normal"));
+        Assert.Equal(11, bosses.Count(b => b.GetProperty("tier").GetString() == "dreadful"));
+        Assert.Equal("亜人の女王", bosses[0].GetProperty("nameJa").GetString());
+        Assert.Equal(["id", "nameJa", "tier"], bosses[0].EnumerateObject().Select(p => p.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task 非表示のフィールドボスは一覧に入らない()
+    {
+        factory.CreateClient();
+        await TestDatabase.QueryAsync("UPDATE game.field_bosses SET hidden_at = now() WHERE id = 22 RETURNING id");
+        try
+        {
+            var bosses = await GetArrayAsync("/api/v1/field-bosses");
+
+            Assert.Equal(21, bosses.Count);
+            Assert.DoesNotContain(bosses, b => b.GetProperty("id").GetInt32() == 22);
+        }
+        finally
+        {
+            await TestDatabase.QueryAsync("UPDATE game.field_bosses SET hidden_at = NULL WHERE id = 22 RETURNING id");
+        }
+    }
+
+    [Fact]
     public async Task AC_DB_05_jihenのcraterの中心は1024四方の座標空間の数である()
     {
         var jihen = await GetArrayAsync("/api/v1/jihen");

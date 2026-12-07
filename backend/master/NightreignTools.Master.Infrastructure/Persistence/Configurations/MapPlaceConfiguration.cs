@@ -13,7 +13,7 @@ internal sealed class SpawnPointConfiguration : IEntityTypeConfiguration<SpawnPo
     {
         const string table = "spawn_points";
         builder.ToTable(table);
-        builder.HasMapPlaceDefaults();
+        builder.HasManagedMasterDefaults();
         builder.Property(p => p.NameJa).HasMaxLength(100);
         builder.HasCoordinate(table, p => p.X, "x");
         builder.HasCoordinate(table, p => p.Y, "y");
@@ -27,7 +27,7 @@ internal sealed class ShrinkZoneConfiguration : IEntityTypeConfiguration<ShrinkZ
     {
         const string table = "shrink_zones";
         builder.ToTable(table);
-        builder.HasMapPlaceDefaults();
+        builder.HasManagedMasterDefaults();
         builder.Property(z => z.NameJa).HasMaxLength(100);
         builder.Property(z => z.IconPath).HasMaxLength(200);
         builder.HasCoordinate(table, z => z.CenterX, "center_x");
@@ -43,7 +43,7 @@ internal sealed class SecondShrinkPointConfiguration : IEntityTypeConfiguration<
     {
         const string table = "second_shrink_points";
         builder.ToTable(table);
-        builder.HasMapPlaceDefaults();
+        builder.HasManagedMasterDefaults();
         builder.Property(p => p.NameJa).HasMaxLength(100);
         builder.HasCoordinate(table, p => p.X, "x");
         builder.HasCoordinate(table, p => p.Y, "y");
@@ -57,7 +57,7 @@ internal sealed class BasePointConfiguration : IEntityTypeConfiguration<BasePoin
     {
         const string table = "base_points";
         builder.ToTable(table);
-        builder.HasMapPlaceDefaults();
+        builder.HasManagedMasterDefaults();
         builder.Property(p => p.MapId).HasMaxLength(50).HasDefaultValue(BasePoint.NormalMapId);
         // 種類を足す前からある行は、どれも大拠点だった(決定の記録 0018)
         builder.Property(p => p.Kind).HasMaxLength(20).HasDefaultValue(BasePointKinds.Major);

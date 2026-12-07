@@ -25,4 +25,6 @@ public interface IMasterCatalogService
     Task<IReadOnlyList<BasePointDto>> GetBasePointsAsync(string? mapId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<NightBossDto>> GetNightBossesAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FieldBossDto>> GetFieldBossesAsync(CancellationToken cancellationToken);
 }

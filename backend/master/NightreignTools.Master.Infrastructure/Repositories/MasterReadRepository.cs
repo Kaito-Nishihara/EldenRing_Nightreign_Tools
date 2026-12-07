@@ -26,6 +26,9 @@ internal sealed class MasterReadRepository(MasterDbContext db) : IMasterReadRepo
     public async Task<IReadOnlyList<NightBoss>> GetNightBossesAsync(CancellationToken cancellationToken) =>
         await db.NightBosses.AsNoTracking().OrderBy(n => n.Id).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<FieldBoss>> GetVisibleFieldBossesAsync(CancellationToken cancellationToken) =>
+        await db.FieldBosses.AsNoTracking().Where(b => b.HiddenAt == null).OrderBy(b => b.Id).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<SpawnPoint>> GetVisibleSpawnPointsAsync(CancellationToken cancellationToken) =>
         await db.SpawnPoints.AsNoTracking().Where(p => p.HiddenAt == null).OrderBy(p => p.Id).ToListAsync(cancellationToken);
 

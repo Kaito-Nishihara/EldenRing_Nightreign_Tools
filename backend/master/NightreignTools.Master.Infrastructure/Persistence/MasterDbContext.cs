@@ -21,6 +21,7 @@ public sealed class MasterDbContext(DbContextOptions<MasterDbContext> options) :
     public DbSet<SecondShrinkPoint> SecondShrinkPoints => Set<SecondShrinkPoint>();
     public DbSet<BasePoint> BasePoints => Set<BasePoint>();
     public DbSet<NightBoss> NightBosses => Set<NightBoss>();
+    public DbSet<FieldBoss> FieldBosses => Set<FieldBoss>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

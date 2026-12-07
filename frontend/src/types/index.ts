@@ -54,8 +54,8 @@ export interface SpawnPoint {
   y: number;
 }
 
-/** 拠点の種類(決定の記録 0018)。major は大拠点、minor は小拠点、field_boss は強敵 */
-export type BasePointKind = "major" | "minor" | "field_boss";
+/** 拠点の種類(決定の記録 0018、0021)。major は大拠点、minor は小拠点、field_boss は強敵、fixed は毎回同じ場所にある拠点 */
+export type BasePointKind = "major" | "minor" | "field_boss" | "fixed";
 
 /** 拠点候補地。マップごとに持ち、大拠点、小拠点、強敵の種類を持つ */
 export interface BasePoint {

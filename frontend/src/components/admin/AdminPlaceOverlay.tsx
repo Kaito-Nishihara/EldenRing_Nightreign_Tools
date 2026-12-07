@@ -25,6 +25,7 @@ const BASE_KIND_STYLE: Record<BasePointKind, { fill: string; text: string; strok
   major: { fill: THEME.ember, text: THEME.night, stroke: THEME.night },
   minor: { fill: THEME.azure, text: THEME.night, stroke: THEME.night },
   field_boss: { fill: THEME.night, text: THEME.ember, stroke: THEME.ember },
+  fixed: { fill: THEME.grace, text: THEME.night, stroke: THEME.night },
 };
 
 /**

@@ -153,6 +153,15 @@ describe("lib/adminPlaces の種類ごとの違い(マスタの管理 3.2、4.2)
       "強",
     ]);
   });
+  it("AC-ADM-41: 固定は「固定」の名前で、「固」の丸で出す", () => {
+    expect(BASE_POINT_KIND_LABELS.fixed).toEqual({ label: "固定", mark: "固" });
+  });
+
+  it("拠点候補地は、種類が固定のときだけ名前を必須にする(決定の記録 0021)", () => {
+    expect(validateInput(bases, { ...emptyInput(), baseKind: "fixed", x: "1", y: "1" }).errors.nameJa).toBe(NAME_REQUIRED_MESSAGE);
+    expect(validateInput(bases, { ...emptyInput(), baseKind: "major", x: "1", y: "1" }).errors).toEqual({});
+    expect(validateInput(bases, { ...emptyInput(), baseKind: "fixed", nameJa: " 封牢 ", x: "1", y: "1" }).values?.nameJa).toBe("封牢");
+  });
 });
 
 describe("lib/adminPlaces のフィールドボス(マスタの管理 3.2、3.4、決定の記録 0019)", () => {

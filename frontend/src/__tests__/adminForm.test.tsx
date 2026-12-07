@@ -67,11 +67,11 @@ describe("AdminPlaceForm(マスタの管理 3.3、3.4)", () => {
     expect(screen.queryByLabelText(/半径/)).toBeNull();
   });
 
-  it("拠点候補地だけ、大拠点、小拠点、強敵を選ぶ欄を出し、選ぶと呼ぶ側に知らせる", () => {
+  it("拠点候補地だけ、大拠点、小拠点、強敵、固定を選ぶ欄を出し、選ぶと呼ぶ側に知らせる", () => {
     const handlers = renderForm({ spec: ADMIN_PLACE_KINDS["base-points"] });
 
     const select = screen.getByLabelText("種類");
-    expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["大拠点", "小拠点", "強敵"]);
+    expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["大拠点", "小拠点", "強敵", "固定"]);
     fireEvent.change(select, { target: { value: "field_boss" } });
     expect(handlers.onChange).toHaveBeenCalledWith({ baseKind: "field_boss" });
     cleanup();

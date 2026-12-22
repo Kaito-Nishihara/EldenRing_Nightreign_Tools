@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MAP_STYLE, THEME } from "@/lib/theme";
+import { BASE_KIND_STYLE, MAP_STYLE, THEME } from "@/lib/theme";
 import { BASE_POINT_KIND_LABELS, placeName, type AdminPlace } from "@/lib/adminPlaces";
 import type { AdminPlacePreview } from "@/hooks/useAdminEditor";
-import type { AdminPlaceKind, BasePointKind } from "@/types";
+import type { AdminPlaceKind } from "@/types";
 
 interface AdminPlaceOverlayProps {
   kind: AdminPlaceKind;
@@ -18,15 +18,7 @@ interface AdminPlaceOverlayProps {
 
 /** 印の当たりの半径。指で押しやすくする */
 const HIT_RADIUS = 22;
-const BASE_MARKER_RADIUS = 14;
-
-/** 拠点の種類ごとの丸の地と字と枠の色(画面の共通仕様 3.8) */
-const BASE_KIND_STYLE: Record<BasePointKind, { fill: string; text: string; stroke: string }> = {
-  major: { fill: THEME.ember, text: THEME.night, stroke: THEME.night },
-  minor: { fill: THEME.azure, text: THEME.night, stroke: THEME.night },
-  field_boss: { fill: THEME.night, text: THEME.ember, stroke: THEME.ember },
-  fixed: { fill: THEME.grace, text: THEME.night, stroke: THEME.night },
-};
+const BASE_MARKER_RADIUS = MAP_STYLE.baseMarkerRadius;
 
 /**
  * 管理の画面のマップの印(マスタの管理 3.2、3.3)。選んだ種類の印だけを出す。

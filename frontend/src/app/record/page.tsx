@@ -8,6 +8,9 @@ import ShrinkOverlay from "@/components/map/ShrinkOverlay";
 import SpawnPointMarkers from "@/components/map/SpawnPointMarkers";
 import ZoneOverlay from "@/components/map/ZoneOverlay";
 import SecondShrinkPointOverlay from "@/components/map/SecondShrinkPointOverlay";
+import BaseFacilityOverlay from "@/components/map/BaseFacilityOverlay";
+import BasePanel from "@/components/record/BasePanel";
+import Tabs from "@/components/ui/Tabs";
 import SlotPanel, { slotLabel } from "@/components/record/SlotPanel";
 import RecordExpeditionPanel from "@/components/record/RecordExpeditionPanel";
 import Panel from "@/components/ui/Panel";
@@ -18,6 +21,8 @@ import { ErrorNotice, Skeleton } from "@/components/ui/StatusViews";
 import { useMasterData } from "@/hooks/useMasterData";
 import { usePlayRecordForm } from "@/hooks/usePlayRecordForm";
 import { useRecordTargets } from "@/hooks/useRecordTargets";
+import { BASES_CLEARED_MESSAGE, useClearBasesOnMapChange, useRecordBases } from "@/hooks/useRecordBases";
+import { basePointLabel, countBases } from "@/lib/recordBases";
 import { getMapImagePath } from "@/lib/mapImage";
 import { firstEmptySlotOfDay, type Day } from "@/lib/recordDraft";
 import { recordMapView } from "@/lib/recordMap";
@@ -28,6 +33,9 @@ const DAY_OPTIONS = [
   { value: "2", label: "DAY II", display: true },
 ] as const;
 
+/** パネルのタブ(プレイ記録 3.7)。収縮先を入れる「収縮」と、拠点の施設を入れる「拠点」 */
+type PanelTab = "shrink" | "bases";
+
 const SHRINK_OPTIONS = [
   { value: "show", label: "収縮を表示" },
   { value: "hide", label: "隠す" },
@@ -37,6 +45,7 @@ const SHRINK_OPTIONS = [
  * プレイ記録の画面(プレイ記録 3 章)。
  * 広い幅では左に入力の枠、右にマップを並べる。狭い幅ではマップを全面に出し、入力の枠は下から引き出す。
  * 第 1 次のスロットはマップの収縮候補地、第 2 次は第二収縮地点を押して入れる。
+ * 「拠点」のタブでは、マップの拠点候補地を押して、出た施設の種類と属性を入れる(プレイ記録 3.7)。
  */
 function RecordPage() {
   const masters = useMasterData();
@@ -46,6 +55,13 @@ function RecordPage() {
 
   const [day, setDay] = useState<Day>(1);
   const [showShrink, setShowShrink] = useState(true);
+  const [tab, setTab] = useState<PanelTab>("shrink");
+  const [selectedBaseId, setSelectedBaseId] = useState<number | null>(null);
+
+  const bases = useRecordBases(draft.jihenId);
+  const basesCleared = useClearBasesOnMapChange(bases.mapId, draft.bases.length > 0, form.clearBases);
+  const selectedBase = bases.basePoints.find((point) => point.id === selectedBaseId) ?? null;
+  const baseTabLabel = `拠点 ${countBases(draft.bases, bases.basePoints)} / ${bases.basePoints.length}`;
 
   // 選んでいるスロットの日に合わせて、マップの日を切り替える(プレイ記録 3.3)
   useEffect(() => {
@@ -85,10 +101,15 @@ function RecordPage() {
     return `/?${params.toString()}`;
   })();
 
-  const loadError = masters.error ?? targets.error;
+  const loadError = masters.error ?? targets.error ?? bases.error;
+  const retryLoad = () => {
+    if (masters.error) window.location.reload();
+    else if (targets.error) targets.retry();
+    else bases.retry();
+  };
   const controls = loadError ? (
     <Panel>
-      <ErrorNotice message={loadError} onRetry={() => (masters.error ? window.location.reload() : targets.retry())} />
+      <ErrorNotice message={loadError} onRetry={retryLoad} />
     </Panel>
   ) : masters.loading || targets.loading ? (
     <Panel aria-busy>
@@ -97,17 +118,38 @@ function RecordPage() {
     </Panel>
   ) : (
     <>
-      <SlotPanel
-        draft={draft}
-        activeSlot={activeSlot}
-        filledCount={form.filledCount}
-        shrinkZones={targets.shrinkZones}
-        secondShrinkPoints={targets.secondShrinkPoints}
-        nightBosses={targets.nightBosses}
-        onSelectSlot={setActiveSlot}
-        onFill={fillActiveSlot}
-        onNightBossChange={form.setNightBossId}
-      />
+      <Tabs
+        ariaLabel="入力するもの"
+        options={[
+          { value: "shrink", label: "収縮" },
+          { value: "bases", label: baseTabLabel },
+        ]}
+        value={tab}
+        onChange={setTab}
+      >
+        {tab === "shrink" ? (
+          <SlotPanel
+            draft={draft}
+            activeSlot={activeSlot}
+            filledCount={form.filledCount}
+            shrinkZones={targets.shrinkZones}
+            secondShrinkPoints={targets.secondShrinkPoints}
+            nightBosses={targets.nightBosses}
+            onSelectSlot={setActiveSlot}
+            onFill={fillActiveSlot}
+            onNightBossChange={form.setNightBossId}
+          />
+        ) : (
+          <BasePanel
+            basePoints={bases.basePoints}
+            bases={draft.bases}
+            facilityTypes={bases.facilityTypes}
+            filledCount={countBases(draft.bases, bases.basePoints)}
+            selected={selectedBase}
+            onChange={form.setBase}
+          />
+        )}
+      </Tabs>
       <RecordExpeditionPanel
         condition={{
           bosses: masters.bosses,
@@ -142,7 +184,8 @@ function RecordPage() {
 
       <section aria-label="マップ" className="flex min-h-0 flex-1 flex-col md:order-2">
         <Panel ornate className="flex min-h-0 flex-1 flex-col !p-2 md:!p-4">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          {/* 日と収縮の円の切り替えは「収縮」のタブでだけ使う */}
+          <div className={`mb-2 flex flex-wrap items-center justify-between gap-2 ${tab === "bases" ? "hidden" : ""}`}>
             <SegmentedControl
               ariaLabel="マップに出す日"
               options={DAY_OPTIONS}
@@ -160,21 +203,42 @@ function RecordPage() {
           <div className="relative min-h-0 flex-1 border border-line">
             <MapCanvas
               mapImagePath={getMapImagePath(draft.jihenId)}
-              shrinkOverlay={showShrink ? <ShrinkOverlay circles={view.rainCircles} /> : null}
+              shrinkOverlay={tab === "shrink" && showShrink ? <ShrinkOverlay circles={view.rainCircles} /> : null}
             >
-              <ZoneOverlay
-                zones={targets.shrinkZones}
-                selectedEntries={showShrink && view.selectedZone ? [{ zoneId: view.selectedZone.id, label: "" }] : []}
-                activeZoneId={view.mode === "zones" ? view.activeTargetId : null}
-                pickable={view.mode === "zones"}
-                onZoneSelect={(zone) => fillActiveSlot(zone.id)}
-              />
-              <SecondShrinkPointOverlay
-                points={view.points}
-                selectedId={view.selectedPointId}
-                activeId={view.mode === "points" ? view.activeTargetId : null}
-                onSelect={view.mode === "points" ? (point) => fillActiveSlot(point.id) : undefined}
-              />
+              {tab === "shrink" ? (
+                <>
+                  <ZoneOverlay
+                    zones={targets.shrinkZones}
+                    selectedEntries={showShrink && view.selectedZone ? [{ zoneId: view.selectedZone.id, label: "" }] : []}
+                    activeZoneId={view.mode === "zones" ? view.activeTargetId : null}
+                    pickable={view.mode === "zones"}
+                    onZoneSelect={(zone) => fillActiveSlot(zone.id)}
+                  />
+                  <SecondShrinkPointOverlay
+                    points={view.points}
+                    selectedId={view.selectedPointId}
+                    activeId={view.mode === "points" ? view.activeTargetId : null}
+                    onSelect={view.mode === "points" ? (point) => fillActiveSlot(point.id) : undefined}
+                  />
+                </>
+              ) : (
+                <>
+                  {/* 「拠点」のタブでは、収縮候補地と第二収縮地点を押せない薄い印にする(プレイ記録 3.7) */}
+                  <ZoneOverlay zones={targets.shrinkZones} pickable={false} />
+                  <SecondShrinkPointOverlay
+                    points={targets.secondShrinkPoints.map((point) => ({ point, emphasis: "dim" as const }))}
+                    selectedId={null}
+                    activeId={null}
+                  />
+                  <BaseFacilityOverlay
+                    basePoints={bases.basePoints}
+                    bases={draft.bases}
+                    facilityTypes={bases.facilityTypes}
+                    selectedId={selectedBase?.id ?? null}
+                    onSelect={(point) => setSelectedBaseId(point.id)}
+                  />
+                </>
+              )}
               <SpawnPointMarkers
                 spawnPoints={masters.spawnPoints}
                 selectedId={draft.spawnPointId}
@@ -187,12 +251,23 @@ function RecordPage() {
 
       <aside className="md:order-1 md:w-[360px] md:flex-none md:overflow-y-auto">
         {/* マップを押す間シートを開かなくてよいよう、畳んだ取っ手にも選んでいるスロットを出す(プレイ記録 3.2) */}
-        <BottomSheet handleLabel={activeSlot ? `${slotLabel(activeSlot)}を入力中` : "記録の入力"}>
+        <BottomSheet
+          handleLabel={
+            tab === "bases"
+              ? selectedBase
+                ? `${basePointLabel(selectedBase)}を入力中`
+                : baseTabLabel
+              : activeSlot
+                ? `${slotLabel(activeSlot)}を入力中`
+                : "記録の入力"
+          }
+        >
           <div className="flex flex-col gap-4 p-4 md:p-0">{controls}</div>
         </BottomSheet>
       </aside>
 
       {form.restored && <Toast message="前回の入力を戻しました" onDismiss={form.dismissRestored} />}
+      {basesCleared.cleared && <Toast message={BASES_CLEARED_MESSAGE} onDismiss={basesCleared.dismissCleared} />}
       {form.save.kind === "saved" && (
         <Toast
           message="記録を保存しました"

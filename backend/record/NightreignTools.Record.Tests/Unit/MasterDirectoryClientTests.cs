@@ -12,7 +12,7 @@ namespace NightreignTools.Record.Tests.Unit;
 /// </summary>
 public class MasterDirectoryClientTests
 {
-    private static readonly MasterReferenceQuery Query = new(["gladius"], [], [1], [4, 7], [4], [3]);
+    private static readonly MasterReferenceQuery Query = new(["gladius"], [], [1], [4, 7], [4], [3], [7], ["small_fort"]);
 
     private const string ResolvedJson = """
         {
@@ -21,7 +21,9 @@ public class MasterDirectoryClientTests
           "spawnPoints": [{ "id": 1, "nameJa": "北東の教会", "x": 351.0, "y": 387.0, "isHidden": false }],
           "zones": [{ "id": 4, "nameJa": "最北", "centerX": 583.0, "centerY": 297.0, "radius": 255.0, "isHidden": true }],
           "secondShrinkPoints": [{ "id": 4, "nameJa": "最北", "x": 583.0, "y": 297.0, "isHidden": false }],
-          "nightBosses": [{ "id": 3, "nameJa": "貪食ドラゴン", "day": 1 }]
+          "nightBosses": [{ "id": 3, "nameJa": "貪食ドラゴン", "day": 1 }],
+          "basePoints": [{ "id": 7, "mapId": "normal", "kind": "major", "nameJa": null, "isHidden": false }],
+          "facilityTypes": [{ "id": "small_fort", "nameJa": "小砦", "baseKind": "major", "hasAttribute": true }]
         }
         """;
 
@@ -41,6 +43,8 @@ public class MasterDirectoryClientTests
         Assert.Contains("\"bossIds\":[\"gladius\"]", handler.Bodies[0]);
         Assert.Contains("\"zoneIds\":[4,7]", handler.Bodies[0]);
         Assert.Contains("\"nightBossIds\":[3]", handler.Bodies[0]);
+        Assert.Contains("\"basePointIds\":[7]", handler.Bodies[0]);
+        Assert.Contains("\"facilityTypeIds\":[\"small_fort\"]", handler.Bodies[0]);
     }
 
     [Fact]
@@ -54,6 +58,9 @@ public class MasterDirectoryClientTests
         Assert.True(zone.IsHidden);
         Assert.Equal(255.0m, zone.Radius);
         Assert.Equal(1, Assert.Single(result.NightBosses).Day);
+        var basePoint = Assert.Single(result.BasePoints);
+        Assert.Equal(("normal", "major"), (basePoint.MapId, basePoint.Kind));
+        Assert.True(Assert.Single(result.FacilityTypes).HasAttribute);
     }
 
     [Theory]

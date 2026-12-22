@@ -4,7 +4,40 @@
 手で直さない。説明を変えるときは、Domain のエンティティの `<summary>` を直して作り直す([データベースの共通仕様](../design/common-database.md) 5.8)。
 
 - **データベース**: `nightreign_record`
-- **テーブル**: 2
+- **テーブル**: 3
+
+## game.base_entries
+
+1 つの記録の中の、拠点候補地ごとの実際に出た施設(プレイ記録 5 章、決定の記録 0022)。施設を入れなかった拠点候補地の行は作らない。拠点候補地と施設の種類は master-service が持つので、識別子だけを持つ。
+
+| 列 | 型 | NULL | 既定値 | 説明 |
+|---|---|---|---|---|
+| `id` | `integer` | 許さない | 自動の採番(identity) | 識別子。 |
+| `play_record_id` | `integer` | 許さない |  | この施設を持つ記録の識別子。 |
+| `base_point_id` | `integer` | 許さない |  | 拠点候補地の識別子。master-service の base_points の id で、大拠点か小拠点のもの。 |
+| `facility_type_id` | `character varying(50)` | 許さない |  | 施設の種類の識別子。master-service の facility_types の id。 |
+| `attribute` | `character varying(20)` | 許す |  | 属性の識別子。夜の王の弱点の識別子にそろえる。null は属性なし。 |
+| `created_at` | `timestamp with time zone` | 許さない | `now()` | 行を作った日時(UTC)。データベースの既定値で入る。 |
+
+主キー: `id`
+
+外部キー:
+
+| 列 | 参照先 | 親を消したとき |
+|---|---|---|
+| `play_record_id` | `game.play_records`(`id`) | 子も消す(CASCADE) |
+
+索引:
+
+| 名前 | 列 | 一意 |
+|---|---|---|
+| `ix_base_entries_play_record_id_base_point_id` | `play_record_id`、`base_point_id` | 一意 |
+
+検査の制約:
+
+| 名前 | 式 |
+|---|---|
+| `ck_base_entries_attribute` | `attribute IS NULL OR attribute IN ('fire', 'magic', 'holy', 'lightning', 'frost', 'poison', 'scarlet_rot', 'bleed', 'sleep', 'madness', 'death')` |
 
 ## game.play_records
 

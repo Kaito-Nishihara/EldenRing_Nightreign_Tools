@@ -15,6 +15,7 @@ public sealed class RecordDbContext(DbContextOptions<RecordDbContext> options) :
 {
     public DbSet<PlayRecord> PlayRecords => Set<PlayRecord>();
     public DbSet<ShrinkEntry> ShrinkEntries => Set<ShrinkEntry>();
+    public DbSet<BaseEntry> BaseEntries => Set<BaseEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -20,6 +20,7 @@ public class PlayRecordEndpointsTests : IClassFixture<PlayRecordEndpointsTests.F
     {
         _factory = factory;
         _factory.Masters.HiddenZoneIds.Clear();
+        _factory.Masters.HiddenBasePointIds.Clear();
         _factory.Masters.Unavailable = false;
         _client = factory.CreateClient();
         _client.DefaultRequestHeaders.Add(ServiceKeyMiddleware.HeaderName, RecordServiceFactory.ServiceKey);
@@ -199,6 +200,98 @@ public class PlayRecordEndpointsTests : IClassFixture<PlayRecordEndpointsTests.F
 
         Assert.Equal(before, _factory.Masters.Queries.Count);
     }
+
+    private static object Base(int basePointId, string facilityTypeId, string? attribute = null) =>
+        new { basePointId, facilityTypeId, attribute };
+
+    private static Dictionary<string, object?> WithBases(params object[] bases) => With("bases", bases);
+
+    [Fact]
+    public async Task AC_REC_25_大拠点と小拠点の施設を入れて保存すると201でbase_entriesに2行入る()
+    {
+        var before = await CountAsync("base_entries");
+
+        var id = await IdAsync(await PostAsync(WithBases(Base(7, "small_fort", "fire"), Base(17, "church"))));
+
+        Assert.Equal(before + 2, await CountAsync("base_entries"));
+        var rows = await TestDatabase.QueryAsync(
+            $"SELECT base_point_id || ',' || facility_type_id || ',' || coalesce(attribute, 'NULL') FROM game.base_entries WHERE play_record_id = {id} ORDER BY base_point_id");
+        Assert.Equal(["7,small_fort,fire", "17,church,NULL"], rows);
+    }
+
+    [Fact]
+    public async Task AC_REC_26_basesを省いて保存すると201でbase_entriesの行が増えない()
+    {
+        var before = await CountAsync("base_entries");
+
+        await IdAsync(await PostAsync(ValidRequest()));
+
+        Assert.Equal(before, await CountAsync("base_entries"));
+    }
+
+    [Fact]
+    public async Task AC_REC_27_強敵の拠点候補地は400で保存しない() =>
+        await AssertRejectedAsync(WithBases(Base(30, "small_fort")), HttpStatusCode.BadRequest,
+            "basePointId '30' は大拠点か小拠点ではないため、施設を記録できません");
+
+    [Fact]
+    public async Task AC_REC_28_小拠点に大拠点の施設を入れると400() =>
+        await AssertRejectedAsync(WithBases(Base(17, "small_fort")), HttpStatusCode.BadRequest,
+            "facilityTypeId 'small_fort' は、basePointId '17' の拠点候補地に使えません");
+
+    [Fact]
+    public async Task AC_REC_29_属性を持たない施設に属性を入れると400() =>
+        await AssertRejectedAsync(WithBases(Base(17, "church", "fire")), HttpStatusCode.BadRequest,
+            "attribute 'fire' は、facilityTypeId 'church' に使えません");
+
+    [Fact]
+    public async Task AC_REC_30_同じ拠点候補地が2つあると400() =>
+        await AssertRejectedAsync(WithBases(Base(7, "small_fort"), Base(7, "small_fort", "fire")), HttpStatusCode.BadRequest,
+            "basePointId=7 が重複しています");
+
+    [Fact]
+    public async Task AC_REC_31_存在しない施設の種類は404で保存しない() =>
+        await AssertRejectedAsync(WithBases(Base(7, "unknown")), HttpStatusCode.NotFound, "facilityTypeId 'unknown' は存在しません");
+
+    [Fact]
+    public async Task AC_REC_32_誤った属性の識別子は400() =>
+        await AssertRejectedAsync(WithBases(Base(7, "small_fort", "unknown")), HttpStatusCode.BadRequest,
+            "attribute 'unknown' は、facilityTypeId 'small_fort' に使えません");
+
+    [Fact]
+    public async Task AC_REC_33_地変が火口の記録に腐れ森の拠点候補地を入れると400()
+    {
+        var request = WithBases(Base(40, "small_fort"));
+        request["jihenId"] = "crater";
+
+        await AssertRejectedAsync(request, HttpStatusCode.BadRequest, "basePointId '40' は、この記録のマップの拠点候補地ではありません");
+    }
+
+    [Fact]
+    public async Task AC_REC_33_地変が火口の記録に通常のマップと火口の拠点候補地を入れると201()
+    {
+        var request = WithBases(Base(7, "small_fort"), Base(41, "small_fort", "holy"));
+        request["jihenId"] = "crater";
+
+        await IdAsync(await PostAsync(request));
+    }
+
+    [Fact]
+    public async Task 存在しない拠点候補地は404で保存しない() =>
+        await AssertRejectedAsync(WithBases(Base(99, "small_fort")), HttpStatusCode.NotFound, "basePointId '99' は存在しません");
+
+    [Fact]
+    public async Task 非表示の拠点候補地は400で保存しない()
+    {
+        _factory.Masters.HiddenBasePointIds.Add(7);
+
+        await AssertRejectedAsync(WithBases(Base(7, "small_fort")), HttpStatusCode.BadRequest, "basePointId '7' は非表示のため、記録に使えません");
+    }
+
+    [Fact]
+    public async Task basesが101件だと400() =>
+        await AssertRejectedAsync(WithBases(Enumerable.Range(1, 101).Select(i => Base(i, "small_fort")).ToArray()),
+            HttpStatusCode.BadRequest, "bases は 100 件までです");
 
     private static async Task<int> IdAsync(HttpResponseMessage response)
     {

@@ -16,6 +16,7 @@ namespace NightreignTools.Record.Application.PlayRecords;
 /// <param name="Day2NightBossId">2 日目の夜ボスの識別子。null は記録しない。</param>
 /// <param name="Note">備考。前後の空白を除いて 500 文字以内。</param>
 /// <param name="Entries">収縮先。1 件以上 4 件以下。</param>
+/// <param name="Bases">拠点候補地ごとの施設。省くか空なら施設を記録しない。100 件まで。</param>
 public sealed record CreatePlayRecordRequest(
     [property: Required(ErrorMessage = "bossId は必須です")]
     [property: MaxLength(CreatePlayRecordRequest.IdMaxLength, ErrorMessage = "bossId は 50 文字以内です")]
@@ -32,7 +33,9 @@ public sealed record CreatePlayRecordRequest(
     [property: Required(ErrorMessage = "entries は 1 件以上 4 件以下です")]
     [property: MinLength(PlayRecord.MinEntries, ErrorMessage = "entries は 1 件以上 4 件以下です")]
     [property: MaxLength(PlayRecord.MaxEntries, ErrorMessage = "entries は 1 件以上 4 件以下です")]
-    IReadOnlyList<ShrinkEntryRequest> Entries)
+    IReadOnlyList<ShrinkEntryRequest> Entries,
+    [property: MaxLength(PlayRecord.MaxBases, ErrorMessage = "bases は 100 件までです")]
+    IReadOnlyList<BaseEntryRequest>? Bases = null)
 {
     public const int IdMaxLength = 50;
     public const int RawNoteMaxLength = 2000;
@@ -53,6 +56,21 @@ public sealed record ShrinkEntryRequest(
     int Phase,
     int? ZoneId,
     int? SecondShrinkPointId);
+
+/// <summary>
+/// 1 つの拠点候補地の施設。
+/// </summary>
+/// <param name="BasePointId">拠点候補地の識別子。必須。大拠点か小拠点のもの。</param>
+/// <param name="FacilityTypeId">施設の種類の識別子。必須。50 文字以内。</param>
+/// <param name="Attribute">属性の識別子。20 文字以内。null は属性なし。</param>
+public sealed record BaseEntryRequest(
+    [property: Required(ErrorMessage = "bases[].basePointId は必須です")]
+    int? BasePointId,
+    [property: Required(ErrorMessage = "bases[].facilityTypeId は必須です")]
+    [property: MaxLength(BaseEntry.FacilityTypeIdMaxLength, ErrorMessage = "bases[].facilityTypeId は 50 文字以内です")]
+    string FacilityTypeId,
+    [property: MaxLength(BaseEntry.AttributeMaxLength, ErrorMessage = "bases[].attribute は 20 文字以内です")]
+    string? Attribute);
 
 /// <summary>
 /// 記録の保存の出力(201)。

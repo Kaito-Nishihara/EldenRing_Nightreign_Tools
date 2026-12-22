@@ -16,6 +16,42 @@ public class PlayRecordTests
         PlayRecord.Create("gladius", jihenId, 1, day1NightBossId: 3, day2NightBossId: null, note, entries);
 
     [Fact]
+    public void 拠点候補地の施設を拠点候補地の順に持ち空の属性はnullにする()
+    {
+        var record = PlayRecord.Create("gladius", null, 1, null, null, null, [Day1First],
+            [new BaseTarget(17, "church", " "), new BaseTarget(7, "small_fort", "fire")]);
+
+        Assert.Equal([(7, "small_fort", "fire"), (17, "church", (string?)null)],
+            record.Bases.Select(b => (b.BasePointId, b.FacilityTypeId, b.Attribute)));
+    }
+
+    [Fact]
+    public void 施設を渡さなければ空()
+    {
+        Assert.Empty(Create([Day1First]).Bases);
+    }
+
+    [Fact]
+    public void AC_REC_30_同じ拠点候補地が2つあると作れない()
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => PlayRecord.Create("gladius", null, 1, null, null, null, [Day1First],
+            [new BaseTarget(7, "small_fort", null), new BaseTarget(7, "small_fort", "fire")]));
+
+        Assert.Equal("basePointId=7 が重複しています", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("FIRE")]
+    public void AC_REC_32_誤った属性の識別子では作れない(string attribute)
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => PlayRecord.Create("gladius", null, 1, null, null, null, [Day1First],
+            [new BaseTarget(7, "small_fort", attribute)]));
+
+        Assert.Equal($"attribute '{attribute}' は、facilityTypeId 'small_fort' に使えません", ex.Message);
+    }
+
+    [Fact]
     public void 正しい入力で作ると収縮先を日と段階の順に持つ()
     {
         var record = Create([Day2First, Day1Second, Day1First]);

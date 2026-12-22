@@ -23,6 +23,61 @@ namespace NightreignTools.Record.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("NightreignTools.Record.Domain.Entities.BaseEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasComment("識別子。");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Attribute")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("attribute")
+                        .HasComment("属性の識別子。夜の王の弱点の識別子にそろえる。null は属性なし。");
+
+                    b.Property<int>("BasePointId")
+                        .HasColumnType("integer")
+                        .HasColumnName("base_point_id")
+                        .HasComment("拠点候補地の識別子。master-service の base_points の id で、大拠点か小拠点のもの。");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("行を作った日時(UTC)。データベースの既定値で入る。");
+
+                    b.Property<string>("FacilityTypeId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("facility_type_id")
+                        .HasComment("施設の種類の識別子。master-service の facility_types の id。");
+
+                    b.Property<int>("PlayRecordId")
+                        .HasColumnType("integer")
+                        .HasColumnName("play_record_id")
+                        .HasComment("この施設を持つ記録の識別子。");
+
+                    b.HasKey("Id")
+                        .HasName("pk_base_entries");
+
+                    b.HasIndex("PlayRecordId", "BasePointId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_base_entries_play_record_id_base_point_id");
+
+                    b.ToTable("base_entries", "game", t =>
+                        {
+                            t.HasComment("1 つの記録の中の、拠点候補地ごとの実際に出た施設(プレイ記録 5 章、決定の記録 0022)。施設を入れなかった拠点候補地の行は作らない。拠点候補地と施設の種類は master-service が持つので、識別子だけを持つ。");
+
+                            t.HasCheckConstraint("ck_base_entries_attribute", "attribute IS NULL OR attribute IN ('fire', 'magic', 'holy', 'lightning', 'frost', 'poison', 'scarlet_rot', 'bleed', 'sleep', 'madness', 'death')");
+                        });
+                });
+
             modelBuilder.Entity("NightreignTools.Record.Domain.Entities.PlayRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -147,6 +202,16 @@ namespace NightreignTools.Record.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NightreignTools.Record.Domain.Entities.BaseEntry", b =>
+                {
+                    b.HasOne("NightreignTools.Record.Domain.Entities.PlayRecord", null)
+                        .WithMany("Bases")
+                        .HasForeignKey("PlayRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_base_entries_play_records_play_record_id");
+                });
+
             modelBuilder.Entity("NightreignTools.Record.Domain.Entities.ShrinkEntry", b =>
                 {
                     b.HasOne("NightreignTools.Record.Domain.Entities.PlayRecord", null)
@@ -159,6 +224,8 @@ namespace NightreignTools.Record.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("NightreignTools.Record.Domain.Entities.PlayRecord", b =>
                 {
+                    b.Navigation("Bases");
+
                     b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618

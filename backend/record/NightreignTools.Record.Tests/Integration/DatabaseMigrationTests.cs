@@ -10,7 +10,7 @@ namespace NightreignTools.Record.Tests.Integration;
 /// </summary>
 public class DatabaseMigrationTests
 {
-    private static readonly string[] ExpectedTables = ["__ef_migrations_history", "play_records", "shrink_entries"];
+    private static readonly string[] ExpectedTables = ["__ef_migrations_history", "base_entries", "play_records", "shrink_entries"];
 
     [Fact]
     public async Task AC_DB_01_空のデータベースで起動するとgameスキーマにrecordのテーブルがすべてでき履歴にすべてのマイグレーションが入る()

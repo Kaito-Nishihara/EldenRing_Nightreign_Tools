@@ -13,6 +13,11 @@ namespace NightreignTools.Record.Application.PlayRecords;
 /// <param name="repository">記録を保存する。</param>
 internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRepository repository) : IPlayRecordService
 {
+    // master-service の拠点候補地の種類とマップの識別子(マスタの管理 5 章)。施設を記録できるのは大拠点と小拠点だけ
+    private const string MajorKind = "major";
+    private const string MinorKind = "minor";
+    private const string NormalMapId = "normal";
+
     public async Task<CreatePlayRecordResponse> CreateAsync(CreatePlayRecordRequest request, CancellationToken ct)
     {
         // 記録の中だけで確かめられる規則を先に確かめる。破っていれば master-service を呼ばない
@@ -23,7 +28,13 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
             request.Day1NightBossId,
             request.Day2NightBossId,
             request.Note,
-            request.Entries.Select(e => new ShrinkTarget(e.Day, e.Phase, e.ZoneId, e.SecondShrinkPointId)).ToList());
+            request.Entries.Select(e => new ShrinkTarget(e.Day, e.Phase, e.ZoneId, e.SecondShrinkPointId)).ToList(),
+            (request.Bases ?? [])
+                .Select(b => new BaseTarget(
+                    b.BasePointId ?? throw new BusinessRuleException("bases[].basePointId は必須です"),
+                    b.FacilityTypeId,
+                    b.Attribute))
+                .ToList());
 
         var references = await masters.ResolveAsync(QueryFor(record), ct);
         EnsureReferences(record, references);
@@ -43,7 +54,9 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
         SpawnPointIds: [record.SpawnPointId],
         ZoneIds: record.Entries.Where(e => e.ZoneId is not null).Select(e => e.ZoneId!.Value).Distinct().ToList(),
         SecondShrinkPointIds: record.Entries.Where(e => e.SecondShrinkPointId is not null).Select(e => e.SecondShrinkPointId!.Value).Distinct().ToList(),
-        NightBossIds: new[] { record.Day1NightBossId, record.Day2NightBossId }.OfType<int>().Distinct().ToList());
+        NightBossIds: new[] { record.Day1NightBossId, record.Day2NightBossId }.OfType<int>().Distinct().ToList(),
+        BasePointIds: record.Bases.Select(b => b.BasePointId).ToList(),
+        FacilityTypeIds: record.Bases.Select(b => b.FacilityTypeId).Distinct().ToList());
 
     /// <summary>
     /// 参照する行があり、記録に使える状態かを確かめる。
@@ -76,6 +89,46 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
 
         RequireNightBoss("day1NightBossId", record.Day1NightBossId, day: 1, found.NightBosses);
         RequireNightBoss("day2NightBossId", record.Day2NightBossId, day: 2, found.NightBosses);
+
+        foreach (var entry in record.Bases)
+        {
+            RequireBase(record.JihenId, entry, found);
+        }
+    }
+
+    /// <summary>
+    /// 拠点候補地と施設の種類があり、組み合わせが記録に使えること(プレイ記録 4 章)。
+    /// 拠点候補地、施設の種類、属性の順に確かめる。
+    /// </summary>
+    /// <param name="jihenId">記録の地変の識別子。null は地変なしで、通常のマップの拠点候補地だけを使える。</param>
+    /// <param name="entry">確かめる施設。</param>
+    /// <param name="found">master-service から引いた行。</param>
+    private static void RequireBase(string? jihenId, BaseEntry entry, MasterReferences found)
+    {
+        var basePoint = found.BasePoints.FirstOrDefault(p => p.Id == entry.BasePointId);
+        RequireUsable("basePointId", entry.BasePointId, basePoint?.IsHidden);
+        if (basePoint!.Kind is not (MajorKind or MinorKind))
+        {
+            throw new BusinessRuleException($"basePointId '{entry.BasePointId}' は大拠点か小拠点ではないため、施設を記録できません");
+        }
+
+        // 地変のマップの拠点候補地は、その地変の記録でだけ使える(決定の記録 0022)
+        if (basePoint.MapId != NormalMapId && basePoint.MapId != jihenId)
+        {
+            throw new BusinessRuleException($"basePointId '{entry.BasePointId}' は、この記録のマップの拠点候補地ではありません");
+        }
+
+        var facilityType = found.FacilityTypes.FirstOrDefault(f => f.Id == entry.FacilityTypeId);
+        RequireFound("facilityTypeId", entry.FacilityTypeId, facilityType is not null);
+        if (facilityType!.BaseKind != basePoint.Kind)
+        {
+            throw new BusinessRuleException($"facilityTypeId '{entry.FacilityTypeId}' は、basePointId '{entry.BasePointId}' の拠点候補地に使えません");
+        }
+
+        if (entry.Attribute is not null && !facilityType.HasAttribute)
+        {
+            throw new BusinessRuleException($"attribute '{entry.Attribute}' は、facilityTypeId '{entry.FacilityTypeId}' に使えません");
+        }
     }
 
     private static void RequireFound<T>(string field, T id, bool exists)

@@ -3,6 +3,7 @@ import { toApiError } from "@/lib/apiError";
 import type {
   BasePoint,
   Boss,
+  FacilityType,
   Jihen,
   NightBoss,
   RelicEffect,
@@ -175,6 +176,14 @@ export async function getBasePoints(mapId: string = "normal"): Promise<BasePoint
   const response = await apiClient.get<BasePoint[]>("/api/v1/base-points", {
     params: { mapId },
   });
+  return response.data;
+}
+
+/**
+ * 施設の種類を、画面の選択の欄に並べる順で取得する(決定の記録 0022)
+ */
+export async function getFacilityTypes(): Promise<FacilityType[]> {
+  const response = await apiClient.get<FacilityType[]>("/api/v1/facility-types");
   return response.data;
 }
 

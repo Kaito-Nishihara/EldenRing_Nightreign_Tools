@@ -1,4 +1,5 @@
 import type { CreatePlayRecordRequest } from "@/types";
+import { isBaseAttribute, type BaseInput } from "@/lib/recordBases";
 
 /**
  * プレイ記録の入力の決まり(プレイ記録 3.2、3.5、3.6)。
@@ -32,7 +33,10 @@ export const SLOT_ORDER: readonly Slot[] = [
 export const NOTE_MAX_LENGTH = 500;
 
 /** 下書きの版。形を変えたら上げる。版の違う下書きは戻さずに捨てる(AC-REC-22) */
-export const DRAFT_VERSION = 2;
+export const DRAFT_VERSION = 3;
+
+/** 拠点の施設を持つ前の版。拠点の施設を空として戻す(AC-REC-38) */
+const DRAFT_VERSION_WITHOUT_BASES = 2;
 
 /** 下書きを置く localStorage の鍵 */
 export const DRAFT_STORAGE_KEY = "nightreign_play_record_draft";
@@ -50,6 +54,8 @@ export interface RecordDraft {
   day2NightBossId: number | null;
   note: string;
   slots: Record<SlotKey, number | null>;
+  /** 拠点候補地ごとの施設(プレイ記録 3.7)。施設を入れた拠点候補地だけを持つ */
+  bases: BaseInput[];
 }
 
 export function slotKey({ day, phase }: Slot): SlotKey {
@@ -71,11 +77,12 @@ export function emptyDraft(): RecordDraft {
     day2NightBossId: null,
     note: "",
     slots: { "1-1": null, "1-2": null, "2-1": null, "2-2": null },
+    bases: [],
   };
 }
 
 /**
- * 保存に成功した後の入力。条件(夜の王、地変、開始地点)は残し、スロットと夜ボスと備考を空にする(プレイ記録 3.5)。
+ * 保存に成功した後の入力。条件(夜の王、地変、開始地点)は残し、スロットと夜ボスと備考と拠点の施設を空にする(プレイ記録 3.5)。
  * 続けて同じ条件を記録しやすくするためである。
  */
 export function clearAfterSave(draft: RecordDraft): RecordDraft {
@@ -147,6 +154,7 @@ export function missingRequirements(draft: RecordDraft): string[] {
 /**
  * 保存の API(POST /api/v1/play-records)に送る形にする。
  * 第 1 次は zoneId だけ、第 2 次は secondShrinkPointId だけを入れる。空の備考は null にする。
+ * 拠点の施設は拠点候補地の識別子の順に並べる。
  * 夜の王と開始地点を選んでいないときは null を返す。
  */
 export function toRequest(draft: RecordDraft): CreatePlayRecordRequest | null {
@@ -176,12 +184,16 @@ export function toRequest(draft: RecordDraft): CreatePlayRecordRequest | null {
     day2NightBossId: draft.day2NightBossId,
     note: note.length > 0 ? note : null,
     entries,
+    bases: [...draft.bases]
+      .sort((a, b) => a.basePointId - b.basePointId)
+      .map(({ basePointId, facilityTypeId, attribute }) => ({ basePointId, facilityTypeId, attribute })),
   };
 }
 
 /**
  * localStorage の下書きを読む(プレイ記録 3.6)。
- * 形が読めないもの、版の違うもの(旧版の画面の version 1 を含む)は null を返す。呼んだ側で捨てる。
+ * version 2 の下書きは、拠点の施設を空として戻す(AC-REC-38)。
+ * 形が読めないもの、そのほかの版のもの(旧版の画面の version 1 を含む)は null を返す。呼んだ側で捨てる。
  */
 export function parseDraft(raw: string | null): RecordDraft | null {
   if (raw === null) {
@@ -195,7 +207,7 @@ export function parseDraft(raw: string | null): RecordDraft | null {
     return null;
   }
 
-  if (!isRecord(value) || value.version !== DRAFT_VERSION || !isRecord(value.slots)) {
+  if (!isRecord(value) || (value.version !== DRAFT_VERSION && value.version !== DRAFT_VERSION_WITHOUT_BASES) || !isRecord(value.slots)) {
     return null;
   }
 
@@ -214,8 +226,25 @@ export function parseDraft(raw: string | null): RecordDraft | null {
       "2-1": nullableNumber(slots["2-1"]),
       "2-2": nullableNumber(slots["2-2"]),
     },
+    bases: value.version === DRAFT_VERSION ? parseBases(value.bases) : [],
   };
   return draft;
+}
+
+/** 下書きの拠点の施設を読む。形の読めない行と、同じ拠点候補地の 2 つ目からの行は捨てる */
+function parseBases(value: unknown): BaseInput[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const bases: BaseInput[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const basePointId = nullableNumber(item.basePointId);
+    const facilityTypeId = nullableString(item.facilityTypeId);
+    if (basePointId === null || facilityTypeId === null || bases.some((base) => base.basePointId === basePointId)) continue;
+    bases.push({ basePointId, facilityTypeId, attribute: isBaseAttribute(item.attribute) ? item.attribute : null });
+  }
+  return bases;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

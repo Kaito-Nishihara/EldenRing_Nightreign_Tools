@@ -36,6 +36,9 @@ public static class MasterEndpoints
         api.MapGet("/field-bosses", (IMasterCatalogService service, CancellationToken ct) => service.GetFieldBossesAsync(ct))
             .WithName("GetFieldBosses").WithSummary("フィールドボスの一覧。非表示の行を除く");
 
+        api.MapGet("/facility-types", (IMasterCatalogService service, CancellationToken ct) => service.GetFacilityTypesAsync(ct))
+            .WithName("GetFacilityTypes").WithSummary("施設の種類の一覧。記録の画面の拠点のタブで使う");
+
         return api;
     }
 }

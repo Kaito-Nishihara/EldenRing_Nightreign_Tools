@@ -27,4 +27,6 @@ public interface IMasterCatalogService
     Task<IReadOnlyList<NightBossDto>> GetNightBossesAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<FieldBossDto>> GetFieldBossesAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FacilityTypeDto>> GetFacilityTypesAsync(CancellationToken cancellationToken);
 }

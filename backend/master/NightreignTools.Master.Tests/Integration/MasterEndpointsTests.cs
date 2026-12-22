@@ -60,6 +60,19 @@ public class MasterEndpointsTests(MasterServiceFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task AC_ADM_43_facility_typesは9件を返し属性を持つのは大拠点の6件だけである()
+    {
+        var types = await GetArrayAsync("/api/v1/facility-types");
+
+        Assert.Equal(9, types.Count);
+        Assert.Equal(6, types.Count(t => t.GetProperty("baseKind").GetString() == "major"));
+        Assert.Equal(3, types.Count(t => t.GetProperty("baseKind").GetString() == "minor"));
+        Assert.Equal("小砦", types[0].GetProperty("nameJa").GetString());
+        Assert.All(types, t => Assert.Equal(t.GetProperty("baseKind").GetString() == "major", t.GetProperty("hasAttribute").GetBoolean()));
+        Assert.Equal(["id", "nameJa", "baseKind", "hasAttribute"], types[0].EnumerateObject().Select(p => p.Name).ToArray());
+    }
+
+    [Fact]
     public async Task 非表示のフィールドボスは一覧に入らない()
     {
         factory.CreateClient();

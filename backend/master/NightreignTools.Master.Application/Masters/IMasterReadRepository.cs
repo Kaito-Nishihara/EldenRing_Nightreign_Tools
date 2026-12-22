@@ -4,7 +4,7 @@ namespace NightreignTools.Master.Application.Masters;
 
 /// <summary>
 /// マスタを読むためのポート。実装は Infrastructure に置く(サービスの共通構成 5.3)。
-/// 夜の王と地変は並び順、そのほかは識別子の順に返す(マスタの管理 4.1)。
+/// 夜の王、地変、施設の種類は並び順、そのほかは識別子の順に返す(マスタの管理 4.1)。
 /// </summary>
 public interface IMasterReadRepository
 {
@@ -20,6 +20,8 @@ public interface IMasterReadRepository
     Task<bool> JihenExistsAsync(string jihenId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<NightBoss>> GetNightBossesAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FacilityType>> GetFacilityTypesAsync(CancellationToken cancellationToken);
 
     // マップの上の場所とフィールドボスは、非表示の行を除いて返す(決定の記録 0013)
 

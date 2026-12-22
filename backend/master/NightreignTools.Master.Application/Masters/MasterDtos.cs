@@ -87,3 +87,12 @@ public sealed record NightBossDto(int Id, string NameJa, int Day);
 /// <param name="NameJa">日本語の名前。</param>
 /// <param name="Tier">分類。normal は通常のフィールドボス、dreadful は恐るべき強敵。</param>
 public sealed record FieldBossDto(int Id, string NameJa, string Tier);
+
+/// <summary>
+/// 施設の種類(決定の記録 0022)。
+/// </summary>
+/// <param name="Id">識別子。例: small_fort。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="BaseKind">出る拠点候補地の種類。major は大拠点、minor は小拠点。</param>
+/// <param name="HasAttribute">属性を持つ施設か。</param>
+public sealed record FacilityTypeDto(string Id, string NameJa, string BaseKind, bool HasAttribute);

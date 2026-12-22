@@ -13,6 +13,8 @@ namespace NightreignTools.Master.Application.References;
 /// <param name="ZoneIds">収縮候補地の識別子。</param>
 /// <param name="SecondShrinkPointIds">第二収縮地点の識別子。</param>
 /// <param name="NightBossIds">夜ボスの識別子。</param>
+/// <param name="BasePointIds">拠点候補地の識別子。</param>
+/// <param name="FacilityTypeIds">施設の種類の識別子。</param>
 public sealed record ResolveReferencesRequest(
     [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "bossIds は 100 件までです")]
     IReadOnlyList<string>? BossIds = null,
@@ -25,7 +27,11 @@ public sealed record ResolveReferencesRequest(
     [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "secondShrinkPointIds は 100 件までです")]
     IReadOnlyList<int>? SecondShrinkPointIds = null,
     [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "nightBossIds は 100 件までです")]
-    IReadOnlyList<int>? NightBossIds = null)
+    IReadOnlyList<int>? NightBossIds = null,
+    [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "basePointIds は 100 件までです")]
+    IReadOnlyList<int>? BasePointIds = null,
+    [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "facilityTypeIds は 100 件までです")]
+    IReadOnlyList<string>? FacilityTypeIds = null)
 {
     public const int MaxIds = 100;
 }
@@ -40,13 +46,17 @@ public sealed record ResolveReferencesRequest(
 /// <param name="Zones">見つかった収縮候補地。</param>
 /// <param name="SecondShrinkPoints">見つかった第二収縮地点。</param>
 /// <param name="NightBosses">見つかった夜ボス。</param>
+/// <param name="BasePoints">見つかった拠点候補地。</param>
+/// <param name="FacilityTypes">見つかった施設の種類。</param>
 public sealed record ResolvedReferences(
     IReadOnlyList<ResolvedBoss> Bosses,
     IReadOnlyList<ResolvedJihen> Jihen,
     IReadOnlyList<ResolvedPoint> SpawnPoints,
     IReadOnlyList<ResolvedZone> Zones,
     IReadOnlyList<ResolvedPoint> SecondShrinkPoints,
-    IReadOnlyList<ResolvedNightBoss> NightBosses);
+    IReadOnlyList<ResolvedNightBoss> NightBosses,
+    IReadOnlyList<ResolvedBasePoint> BasePoints,
+    IReadOnlyList<ResolvedFacilityType> FacilityTypes);
 
 public sealed record ResolvedBoss(string Id, string NameJa);
 
@@ -83,3 +93,24 @@ public sealed record ResolvedZone(int Id, string NameJa, decimal CenterX, decima
 /// <param name="NameJa">日本語の名前。</param>
 /// <param name="Day">出る日。1 か 2。</param>
 public sealed record ResolvedNightBoss(int Id, string NameJa, int Day);
+
+/// <summary>
+/// 拠点候補地。
+/// 記録の側で、施設を入れられる種類か、記録のマップの行かを確かめるため、種類とマップを返す。
+/// 非表示の行も返す。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="MapId">マップの識別子。normal か地変の識別子。</param>
+/// <param name="Kind">拠点の種類。major、minor、field_boss、fixed のどれか。</param>
+/// <param name="NameJa">日本語の名前。null は名前なし。</param>
+/// <param name="IsHidden">非表示か。</param>
+public sealed record ResolvedBasePoint(int Id, string MapId, string Kind, string? NameJa, bool IsHidden);
+
+/// <summary>
+/// 施設の種類。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="BaseKind">出る拠点候補地の種類。major か minor。</param>
+/// <param name="HasAttribute">属性を持つ施設か。</param>
+public sealed record ResolvedFacilityType(string Id, string NameJa, string BaseKind, bool HasAttribute);

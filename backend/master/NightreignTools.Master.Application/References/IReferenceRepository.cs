@@ -19,4 +19,8 @@ public interface IReferenceRepository
     Task<IReadOnlyList<SecondShrinkPoint>> FindSecondShrinkPointsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<NightBoss>> FindNightBossesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<BasePoint>> FindBasePointsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FacilityType>> FindFacilityTypesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken);
 }

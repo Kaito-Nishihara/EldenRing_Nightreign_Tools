@@ -44,6 +44,29 @@ public class ReferenceEndpointsTests(MasterServiceFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task AC_ADM_44_拠点候補地はない識別子を抜いてマップと種類つきで返る()
+    {
+        var body = await ResolveAsync(new { basePointIds = new[] { 1, 99999 } });
+
+        var point = body.GetProperty("basePoints").EnumerateArray().Single();
+        Assert.Equal(1, point.GetProperty("id").GetInt32());
+        Assert.Equal("normal", point.GetProperty("mapId").GetString());
+        Assert.Equal("major", point.GetProperty("kind").GetString());
+        Assert.False(point.GetProperty("isHidden").GetBoolean());
+    }
+
+    [Fact]
+    public async Task AC_ADM_45_施設の種類はない識別子を抜いて返る()
+    {
+        var body = await ResolveAsync(new { facilityTypeIds = new[] { "small_fort", "unknown" } });
+
+        var type = body.GetProperty("facilityTypes").EnumerateArray().Single();
+        Assert.Equal("small_fort", type.GetProperty("id").GetString());
+        Assert.Equal("major", type.GetProperty("baseKind").GetString());
+        Assert.True(type.GetProperty("hasAttribute").GetBoolean());
+    }
+
+    [Fact]
     public async Task 夜の王と地変と開始地点と第二収縮地点と夜ボスを1回で引ける()
     {
         var body = await ResolveAsync(new

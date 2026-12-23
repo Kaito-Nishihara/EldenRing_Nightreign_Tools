@@ -22,6 +22,7 @@ public sealed class MasterDbContext(DbContextOptions<MasterDbContext> options) :
     public DbSet<BasePoint> BasePoints => Set<BasePoint>();
     public DbSet<NightBoss> NightBosses => Set<NightBoss>();
     public DbSet<FieldBoss> FieldBosses => Set<FieldBoss>();
+    public DbSet<FacilityType> FacilityTypes => Set<FacilityType>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -739,6 +739,139 @@ namespace NightreignTools.Master.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NightreignTools.Master.Domain.Entities.FacilityType", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("id")
+                        .HasComment("識別子。英小文字の固定の値。例: small_fort。");
+
+                    b.Property<string>("BaseKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("base_kind")
+                        .HasComment("どの拠点候補地に出る施設か。major は大拠点、minor は小拠点。");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("行を作った日時(UTC)。データベースの既定値で入る。");
+
+                    b.Property<bool>("HasAttribute")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_attribute")
+                        .HasComment("属性を持つ施設か。大拠点の施設は出るボスの属性を持ち、小拠点の施設は持たない。");
+
+                    b.Property<string>("NameJa")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_ja")
+                        .HasComment("日本語の名前。");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order")
+                        .HasComment("画面の選択の欄での並び順。1 から(データベースの共通仕様 5.6)。");
+
+                    b.HasKey("Id")
+                        .HasName("pk_facility_types");
+
+                    b.ToTable("facility_types", "game", t =>
+                        {
+                            t.HasComment("施設の種類。拠点候補地にプレイごとに出る建物(小砦、教会など)で、記録が拠点候補地ごとに持つ(決定の記録 0022)。初期データだけで持ち、管理の画面では直さない。");
+
+                            t.HasCheckConstraint("ck_facility_types_base_kind", "base_kind IN ('major', 'minor')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "small_fort",
+                            BaseKind = "major",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = true,
+                            NameJa = "小砦",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = "great_church",
+                            BaseKind = "major",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = true,
+                            NameJa = "大教会",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = "great_encampment",
+                            BaseKind = "major",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = true,
+                            NameJa = "大野営地",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = "ruins",
+                            BaseKind = "major",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = true,
+                            NameJa = "遺跡",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = "swamp",
+                            BaseKind = "major",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = true,
+                            NameJa = "湖沼",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = "forge_village",
+                            BaseKind = "major",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = true,
+                            NameJa = "鍛冶村",
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = "church",
+                            BaseKind = "minor",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = false,
+                            NameJa = "教会",
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = "sorcerers_rise",
+                            BaseKind = "minor",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = false,
+                            NameJa = "魔術師塔",
+                            SortOrder = 8
+                        },
+                        new
+                        {
+                            Id = "village",
+                            BaseKind = "minor",
+                            CreatedAt = new DateTime(2026, 10, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HasAttribute = false,
+                            NameJa = "村",
+                            SortOrder = 9
+                        });
+                });
+
             modelBuilder.Entity("NightreignTools.Master.Domain.Entities.FieldBoss", b =>
                 {
                     b.Property<int>("Id")

@@ -16,6 +16,7 @@ public class DatabaseMigrationTests
         "base_points",
         "boss_weaknesses",
         "bosses",
+        "facility_types",
         "field_bosses",
         "jihen",
         "night_bosses",

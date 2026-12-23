@@ -23,6 +23,8 @@ internal sealed class ReferenceResolver(IReferenceRepository repository) : IRefe
         var zones = await FindAsync(request.ZoneIds, repository.FindShrinkZonesAsync, cancellationToken);
         var points = await FindAsync(request.SecondShrinkPointIds, repository.FindSecondShrinkPointsAsync, cancellationToken);
         var nightBosses = await FindAsync(request.NightBossIds, repository.FindNightBossesAsync, cancellationToken);
+        var basePoints = await FindAsync(request.BasePointIds, repository.FindBasePointsAsync, cancellationToken);
+        var facilityTypes = await FindAsync(request.FacilityTypeIds, repository.FindFacilityTypesAsync, cancellationToken);
 
         return new ResolvedReferences(
             bosses.Select(b => new ResolvedBoss(b.Id, b.NameJa)).ToList(),
@@ -30,7 +32,9 @@ internal sealed class ReferenceResolver(IReferenceRepository repository) : IRefe
             spawns.Select(p => new ResolvedPoint(p.Id, p.NameJa, p.X, p.Y, p.IsHidden)).ToList(),
             zones.Select(z => new ResolvedZone(z.Id, z.NameJa, z.CenterX, z.CenterY, z.Radius, z.IsHidden)).ToList(),
             points.Select(p => new ResolvedPoint(p.Id, p.NameJa, p.X, p.Y, p.IsHidden)).ToList(),
-            nightBosses.Select(n => new ResolvedNightBoss(n.Id, n.NameJa, n.Day)).ToList());
+            nightBosses.Select(n => new ResolvedNightBoss(n.Id, n.NameJa, n.Day)).ToList(),
+            basePoints.Select(b => new ResolvedBasePoint(b.Id, b.MapId, b.Kind, b.NameJa, b.IsHidden)).ToList(),
+            facilityTypes.Select(f => new ResolvedFacilityType(f.Id, f.NameJa, f.BaseKind, f.HasAttribute)).ToList());
     }
 
     /// <summary>

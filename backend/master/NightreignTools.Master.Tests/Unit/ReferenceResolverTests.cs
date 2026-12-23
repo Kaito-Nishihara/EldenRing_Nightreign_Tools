@@ -50,5 +50,7 @@ public class ReferenceResolverTests
         public Task<IReadOnlyList<ShrinkZone>> FindShrinkZonesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Record<ShrinkZone, int>("zones", ids);
         public Task<IReadOnlyList<SecondShrinkPoint>> FindSecondShrinkPointsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Record<SecondShrinkPoint, int>("points", ids);
         public Task<IReadOnlyList<NightBoss>> FindNightBossesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Record<NightBoss, int>("nightBosses", ids);
+        public Task<IReadOnlyList<BasePoint>> FindBasePointsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Record<BasePoint, int>("basePoints", ids);
+        public Task<IReadOnlyList<FacilityType>> FindFacilityTypesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken) => Record<FacilityType, string>("facilityTypes", ids);
     }
 }

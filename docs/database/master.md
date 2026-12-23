@@ -4,7 +4,7 @@
 手で直さない。説明を変えるときは、Domain のエンティティの `<summary>` を直して作り直す([データベースの共通仕様](../design/common-database.md) 5.8)。
 
 - **データベース**: `nightreign_master`
-- **テーブル**: 9
+- **テーブル**: 10
 
 ## game.base_points
 
@@ -88,6 +88,31 @@
 索引: なし
 
 検査の制約: なし
+
+## game.facility_types
+
+施設の種類。拠点候補地にプレイごとに出る建物(小砦、教会など)で、記録が拠点候補地ごとに持つ(決定の記録 0022)。初期データだけで持ち、管理の画面では直さない。
+
+| 列 | 型 | NULL | 既定値 | 説明 |
+|---|---|---|---|---|
+| `id` | `character varying(50)` | 許さない |  | 識別子。英小文字の固定の値。例: small_fort。 |
+| `name_ja` | `character varying(100)` | 許さない |  | 日本語の名前。 |
+| `base_kind` | `character varying(20)` | 許さない |  | どの拠点候補地に出る施設か。major は大拠点、minor は小拠点。 |
+| `has_attribute` | `boolean` | 許さない |  | 属性を持つ施設か。大拠点の施設は出るボスの属性を持ち、小拠点の施設は持たない。 |
+| `sort_order` | `integer` | 許さない |  | 画面の選択の欄での並び順。1 から(データベースの共通仕様 5.6)。 |
+| `created_at` | `timestamp with time zone` | 許さない | `now()` | 行を作った日時(UTC)。データベースの既定値で入る。 |
+
+主キー: `id`
+
+外部キー: なし
+
+索引: なし
+
+検査の制約:
+
+| 名前 | 式 |
+|---|---|
+| `ck_facility_types_base_kind` | `base_kind IN ('major', 'minor')` |
 
 ## game.field_bosses
 

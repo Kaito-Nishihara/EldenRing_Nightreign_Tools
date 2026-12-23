@@ -12,7 +12,7 @@ internal sealed class PlayRecordRepository(RecordDbContext db) : IPlayRecordRepo
 {
     public async Task AddAsync(PlayRecord record, CancellationToken ct)
     {
-        // 記録と収縮先を 1 回の SaveChanges で入れる。EF Core が 1 つのトランザクションにまとめる
+        // 記録と収縮先と拠点候補地の施設を 1 回の SaveChanges で入れる。EF Core が 1 つのトランザクションにまとめる
         db.PlayRecords.Add(record);
         await db.SaveChangesAsync(ct);
     }

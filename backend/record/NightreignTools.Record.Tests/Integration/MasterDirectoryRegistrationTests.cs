@@ -11,7 +11,7 @@ namespace NightreignTools.Record.Tests.Integration;
 /// </summary>
 public class MasterDirectoryRegistrationTests
 {
-    private static readonly MasterReferenceQuery Query = new(["gladius"], [], [1], [], [], []);
+    private static readonly MasterReferenceQuery Query = new(["gladius"], [], [1], [], [], [], [], []);
 
     [Fact]
     public async Task 呼び先とサービス間キーを付けて呼ぶ()

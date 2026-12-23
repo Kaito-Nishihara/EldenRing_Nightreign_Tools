@@ -50,6 +50,25 @@ public class PlayRecordServiceTests
         Assert.Equal([4, 7], query.ZoneIds);
         Assert.Equal([4], query.SecondShrinkPointIds);
         Assert.Equal([3], query.NightBossIds);
+        Assert.Empty(query.BasePointIds);
+        Assert.Empty(query.FacilityTypeIds);
+    }
+
+    [Fact]
+    public async Task 施設の拠点候補地と施設の種類も同じ1回の問い合わせで送る()
+    {
+        var request = Request() with
+        {
+            Bases = [new BaseEntryRequest(7, "small_fort", "fire"), new BaseEntryRequest(41, "small_fort", null), new BaseEntryRequest(17, "church", null)],
+            JihenId = "crater",
+        };
+
+        await CreateService().CreateAsync(request, CancellationToken.None);
+
+        var query = Assert.Single(_masters.Queries);
+        Assert.Equal([7, 17, 41], query.BasePointIds);
+        Assert.Equal(["small_fort", "church"], query.FacilityTypeIds);
+        Assert.Equal(3, Assert.Single(_repository.Saved).Bases.Count);
     }
 
     [Fact]

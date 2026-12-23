@@ -4,7 +4,7 @@ using NightreignTools.Record.Domain.Entities;
 
 namespace NightreignTools.Record.Infrastructure.Persistence.Configurations;
 
-// プレイ記録と収縮先(プレイ記録 5 章)。
+// プレイ記録と収縮先と拠点候補地の施設(プレイ記録 5 章)。
 // マスタの識別子の列は nightreign_master の行を指すだけで、外部キーを持たない(決定の記録 0012)
 
 internal sealed class PlayRecordConfiguration : IEntityTypeConfiguration<PlayRecord>
@@ -26,6 +26,12 @@ internal sealed class PlayRecordConfiguration : IEntityTypeConfiguration<PlayRec
             .HasForeignKey(e => e.PlayRecordId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(r => r.Entries).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(r => r.Bases)
+            .WithOne()
+            .HasForeignKey(b => b.PlayRecordId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(r => r.Bases).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -45,5 +51,19 @@ internal sealed class ShrinkEntryConfiguration : IEntityTypeConfiguration<Shrink
                 + " OR (phase = 2 AND zone_id IS NULL AND second_shrink_point_id IS NOT NULL)");
         });
         builder.HasIndex(e => new { e.PlayRecordId, e.Day, e.Phase }).IsUnique();
+    }
+}
+
+internal sealed class BaseEntryConfiguration : IEntityTypeConfiguration<BaseEntry>
+{
+    public void Configure(EntityTypeBuilder<BaseEntry> builder)
+    {
+        const string table = "base_entries";
+        // 属性の一覧はエンティティと同じものから作り、食い違わないようにする
+        var attributes = string.Join(", ", BaseAttributes.All.Select(a => $"'{a}'"));
+        builder.ToTable(table, t => t.HasCheckConstraint($"ck_{table}_attribute", $"attribute IS NULL OR attribute IN ({attributes})"));
+        builder.Property(b => b.FacilityTypeId).HasMaxLength(BaseEntry.FacilityTypeIdMaxLength);
+        builder.Property(b => b.Attribute).HasMaxLength(BaseEntry.AttributeMaxLength);
+        builder.HasIndex(b => new { b.PlayRecordId, b.BasePointId }).IsUnique();
     }
 }

@@ -13,13 +13,17 @@ namespace NightreignTools.Record.Application.Masters;
 /// <param name="ZoneIds">収縮候補地の識別子。</param>
 /// <param name="SecondShrinkPointIds">第二収縮地点の識別子。</param>
 /// <param name="NightBossIds">夜ボスの識別子。</param>
+/// <param name="BasePointIds">拠点候補地の識別子。</param>
+/// <param name="FacilityTypeIds">施設の種類の識別子。</param>
 public sealed record MasterReferenceQuery(
     IReadOnlyCollection<string> BossIds,
     IReadOnlyCollection<string> JihenIds,
     IReadOnlyCollection<int> SpawnPointIds,
     IReadOnlyCollection<int> ZoneIds,
     IReadOnlyCollection<int> SecondShrinkPointIds,
-    IReadOnlyCollection<int> NightBossIds);
+    IReadOnlyCollection<int> NightBossIds,
+    IReadOnlyCollection<int> BasePointIds,
+    IReadOnlyCollection<string> FacilityTypeIds);
 
 /// <summary>
 /// 見つかった行だけを持つ。
@@ -32,13 +36,17 @@ public sealed record MasterReferenceQuery(
 /// <param name="Zones">見つかった収縮候補地。</param>
 /// <param name="SecondShrinkPoints">見つかった第二収縮地点。</param>
 /// <param name="NightBosses">見つかった夜ボス。</param>
+/// <param name="BasePoints">見つかった拠点候補地。</param>
+/// <param name="FacilityTypes">見つかった施設の種類。</param>
 public sealed record MasterReferences(
     IReadOnlyList<MasterBoss> Bosses,
     IReadOnlyList<MasterJihen> Jihen,
     IReadOnlyList<MasterPoint> SpawnPoints,
     IReadOnlyList<MasterZone> Zones,
     IReadOnlyList<MasterPoint> SecondShrinkPoints,
-    IReadOnlyList<MasterNightBoss> NightBosses);
+    IReadOnlyList<MasterNightBoss> NightBosses,
+    IReadOnlyList<MasterBasePoint> BasePoints,
+    IReadOnlyList<MasterFacilityType> FacilityTypes);
 
 public sealed record MasterBoss(string Id, string NameJa);
 
@@ -73,3 +81,22 @@ public sealed record MasterZone(int Id, string NameJa, decimal CenterX, decimal 
 /// <param name="NameJa">日本語の名前。</param>
 /// <param name="Day">出る日。1 か 2。</param>
 public sealed record MasterNightBoss(int Id, string NameJa, int Day);
+
+/// <summary>
+/// 拠点候補地。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="MapId">どのマップの拠点候補地か。normal か地変の識別子。</param>
+/// <param name="Kind">種類。major、minor、field_boss、fixed のどれか。施設を記録できるのは major と minor だけ。</param>
+/// <param name="NameJa">日本語の名前。名前のない拠点候補地では null。</param>
+/// <param name="IsHidden">非表示か。非表示の行は新しい記録に使えない。</param>
+public sealed record MasterBasePoint(int Id, string MapId, string Kind, string? NameJa, bool IsHidden);
+
+/// <summary>
+/// 施設の種類。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="BaseKind">どの拠点候補地に出る施設か。major か minor。</param>
+/// <param name="HasAttribute">属性を持つ施設か。</param>
+public sealed record MasterFacilityType(string Id, string NameJa, string BaseKind, bool HasAttribute);

@@ -81,7 +81,8 @@ Docker が起動していないときは、確かめられないことを利用�
 - ブランチの名前は `<種類>/<Issue 番号>-<内容>` とする。例: `docs/49-dotnet-specs`、`feature/50-master-api`
 - PR は draft で作り、本文は [.claude/rules/pr-authoring.md](.claude/rules/pr-authoring.md) に従う。
 - 1 つの PR の修正量が多くなるときは、複数の PR に分けて積む。目安と分け方は [.claude/rules/pr-size.md](.claude/rules/pr-size.md) に従う。
-- マージは利用者が行う。Claude はマージしない。前の PR がマージされたら、次の PR の base を付け替えるのは Claude が行う。
+- マージは、利用者が頼んだときに Claude が行う。頼まれていない PR はマージしない。
+- 積んだ PR は下から順にマージする。前の PR がマージされたら、次の PR の base を `main` に付け替えてから、次をマージする。付け替えは Claude が行う。
 - 作業を終えたら、今いるブランチと、まだマージされていない PR を報告に書く。
 - 受け入れ条件(各機能の仕様書の 7 章)を先にテストにし、それが通るように実装する。テストの名前かコメントに識別子(例: `AC-REC-03`)を書く。
 - うまくいかなかったことと、その直し方は、この文書か該当する Skill に書き足す。

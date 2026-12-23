@@ -1,3 +1,5 @@
+import type { BasePointKind } from "@/types";
+
 /**
  * マップ(Konva)を描くときに使う色と大きさ(画面の共通仕様 3.2、3.8)。
  * Konva は CSS の変数を読めないので、色の値はここから取り、部品に直接書かない(AC-UI-01)。
@@ -45,6 +47,8 @@ export const MAP_STYLE = {
   spawnDimmedOpacity: 0.45,
   /** 拠点候補地の印の地 */
   baseMarkerFill: "rgba(14, 21, 38, 0.85)",
+  /** 拠点候補地の丸の半径 */
+  baseMarkerRadius: 14,
   /** パターンの第 1 次の中心に置く、日の丸の半径 */
   dayChipRadius: 18,
   /** 第 2 次の菱形の一辺と、第 1 次の中心とつなぐ破線 */
@@ -85,3 +89,11 @@ export function getPatternColor(index: number): string {
   const length = PATTERN_COLORS.length;
   return PATTERN_COLORS[((index % length) + length) % length];
 }
+
+/** 拠点の種類ごとの丸の地と字と枠の色(画面の共通仕様 3.8)。管理の画面と記録の画面で同じ色にする */
+export const BASE_KIND_STYLE: Record<BasePointKind, { fill: string; text: string; stroke: string }> = {
+  major: { fill: THEME.ember, text: THEME.night, stroke: THEME.night },
+  minor: { fill: THEME.azure, text: THEME.night, stroke: THEME.night },
+  field_boss: { fill: THEME.night, text: THEME.ember, stroke: THEME.ember },
+  fixed: { fill: THEME.grace, text: THEME.night, stroke: THEME.night },
+};

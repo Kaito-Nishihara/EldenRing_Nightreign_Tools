@@ -105,6 +105,8 @@
 | 固定 | 毎回同じ場所に同じ施設がある拠点(砦、坑道の入口、封牢)。wiki で「固定の攻略拠点」とされているもの | 拠点候補地の種類。名前は必須(決定の記録 [0021](decisions/0021-fixed-base-points.md)) |
 | フィールドボス | 強敵の場所に出るボス。通常のフィールドボスと恐るべき強敵の 2 つの分類がある | マスタ。名前と分類。場所とは結び付けない(決定の記録 [0019](decisions/0019-field-boss-names.md)) |
 | 恐るべき強敵 | フィールドボスのうち、地図で赤枠の印で出る強いボス。レッドボスとも呼ぶ | フィールドボスの分類 |
+| 施設 | 拠点候補地にプレイごとに出る建物。大拠点では小砦、大教会、大野営地、遺跡、湖沼、鍛冶村、小拠点では教会、魔術師塔、村 | マスタ(施設の種類)。記録に、拠点候補地ごとに持つ |
+| 属性 | 大拠点の施設に付く、出るボスの属性(炎、聖など)。ゲームの地図で施設のアイコンに付く | 記録に、施設とともに持つ |
 
 ### 4.4 夜の王と地変
 
@@ -134,7 +136,8 @@
 
 - 1 日目と 2 日目の、第 1 次と第 2 次の収縮先を、マップを押して選ぶ。第 1 次は収縮候補地、第 2 次は第二収縮地点で選ぶ(決定の記録 [0008](decisions/0008-second-shrink-by-point.md))。
 - 4 つのうち 1 つ以上を選べば保存できる。途中で終わったプレイも記録できる。
-- 1 日目と 2 日目の夜ボスを、任意で選べる。拠点の種類は記録しない(決定の記録 [0010](decisions/0010-night-boss-in-record.md))。
+- 1 日目と 2 日目の夜ボスを、任意で選べる(決定の記録 [0010](decisions/0010-night-boss-in-record.md))。
+- 大拠点と小拠点の拠点候補地ごとに、実際に出た施設の種類と属性を、任意で選べる。今は記録するだけで、パターン検索には使わない(決定の記録 [0022](decisions/0022-record-base-facilities.md))。
 - 入力中の内容はブラウザに残し、ページを閉じても戻せる。
 - 保存すると、すぐにパターン検索の結果に入る。
 
@@ -186,8 +189,8 @@ Next.js (3000) → .NET Gateway (8080) → 3 つのサービス(master、record�
 |---|---|---|
 | `frontend` | 画面。ビルドシミュレーターの計算 | なし。入力中の記録をブラウザに持つ |
 | `gateway` | 入口。CORS、管理用の鍵の確認、パスによる振り分け、サービス間キーの付与 | なし |
-| `master-service`(8081) | マスタの取得、マスタの管理 | `nightreign_master`: 夜の王、地変、開始地点、収縮候補地、第二収縮地点、拠点候補地、夜ボス |
-| `record-service`(8082) | プレイ記録、パターン検索 | `nightreign_record`: 記録、収縮先 |
+| `master-service`(8081) | マスタの取得、マスタの管理 | `nightreign_master`: 夜の王、地変、開始地点、収縮候補地、第二収縮地点、拠点候補地、夜ボス、フィールドボス、施設の種類 |
+| `record-service`(8082) | プレイ記録、パターン検索 | `nightreign_record`: 記録、収縮先、拠点の施設 |
 | `relic-service`(8083) | ビルドシミュレーターの効果のマスタ | `nightreign_relic`: 遺物の効果 |
 | `db` | データの保存 | サービスごとのデータベース |
 
@@ -231,12 +234,14 @@ docker-compose.yml
 | `shrink_zones` | 収縮候補地 | マスタ |
 | `second_shrink_points` | 第二収縮地点 | マスタ |
 | `spawn_points` | 開始地点 | マスタ |
-| `base_points` | 拠点候補地。マップごと。大拠点、小拠点、強敵の種類を持つ | マスタ |
+| `base_points` | 拠点候補地。マップごと。大拠点、小拠点、強敵、固定の種類を持つ | マスタ |
 | `night_bosses` | 1 日目と 2 日目の夜ボス | マスタ |
 | `field_bosses` | フィールドボスの名前。通常か恐るべき強敵かの分類を持つ | マスタ |
+| `facility_types` | 施設の種類。大拠点と小拠点のどちらの施設か、属性を持つかを持つ | マスタ |
 | `relic_effect_categories`、`relic_effects`、`relic_effect_ranks` | 遺物の効果、分類、ランクごとの値 | マスタ |
 | `play_records` | 1 回のプレイの記録。ボス、地変、開始地点、1 日目と 2 日目の夜ボス、備考 | 記録 |
 | `shrink_entries` | 記録ごとの収縮先。日と段階の組ごとに 1 行。第 1 次は収縮候補地、第 2 次は第二収縮地点を参照する | 記録 |
+| `base_entries` | 記録ごとの拠点の施設。施設を入れた拠点候補地ごとに 1 行。施設の種類と属性を持つ | 記録 |
 
 持ち主のサービスとデータベースは、7 章の表のとおりとする。
 記録は、マスタの行を識別子で持ち、外部キーは持たない。
@@ -257,6 +262,7 @@ docker-compose.yml
 | `GET /api/v1/base-points?mapId=` | 拠点候補地の一覧 | なし |
 | `GET /api/v1/night-bosses` | 夜ボスの一覧 | なし |
 | `GET /api/v1/field-bosses` | フィールドボスの一覧 | なし |
+| `GET /api/v1/facility-types` | 施設の種類の一覧 | なし |
 | `GET /api/v1/relic-effects` | 遺物の効果の一覧 | なし |
 | `GET /api/v1/patterns` | パターン検索 | なし |
 | `POST /api/v1/play-records` | 記録を保存する | なし |
@@ -308,7 +314,7 @@ docker-compose.yml
 | 既存のデータの移し替え(捨てる) | [0003](decisions/0003-ef-core-migrations.md) |
 | 第 2 次収縮の記録の形(第二収縮地点で記録する) | [0008](decisions/0008-second-shrink-by-point.md) |
 | 管理者の確かめ方(Gateway で管理用の鍵を確かめる) | [0009](decisions/0009-admin-key.md) |
-| 夜ボスと拠点の種類の記録(夜ボスだけを持つ) | [0010](decisions/0010-night-boss-in-record.md) |
+| 夜ボスと拠点の種類の記録(夜ボスだけを持つ。拠点の施設は [0022](decisions/0022-record-base-facilities.md) で持つことにした) | [0010](decisions/0010-night-boss-in-record.md) |
 | サービスの中の分け方(クリーンアーキテクチャ) | [0011](decisions/0011-clean-architecture.md) |
 | サービスの分け方(機能ごとに 3 つ) | [0012](decisions/0012-split-services-by-feature.md) |
 | 要らなくなったマスタの扱い(非表示にする) | [0013](decisions/0013-hide-masters-instead-of-delete.md) |

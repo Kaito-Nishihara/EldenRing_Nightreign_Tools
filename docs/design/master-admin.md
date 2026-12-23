@@ -18,7 +18,7 @@
 
 やらないこと:
 
-- 夜の王、地変、夜ボス、遺物の効果の編集。マイグレーションの初期データで管理する(`add-migration` の Skill)
+- 夜の王、地変、夜ボス、施設の種類、遺物の効果の編集。マイグレーションの初期データで管理する(`add-migration` の Skill)
 - 管理者ごとのアカウントと、誰が直したかの記録
 - 変更の履歴
 - 行を実際に消すこと
@@ -95,8 +95,9 @@
 | `GET /api/v1/jihen` | `[{ id, nameJa, imagePath, area, centerX, centerY, isDlc, unlockCondition }]` |
 | `GET /api/v1/night-bosses` | `[{ id, nameJa, day }]` |
 | `GET /api/v1/field-bosses` | `[{ id, nameJa, tier }]`。`tier` は `normal`(通常)か `dreadful`(恐るべき強敵) |
+| `GET /api/v1/facility-types` | `[{ id, nameJa, baseKind, hasAttribute }]`。`baseKind` は `major` か `minor`。`hasAttribute` は属性を持つ施設か(決定の記録 [0022](../decisions/0022-record-base-facilities.md)) |
 
-夜の王と地変は、初期データの並び順(`sort_order`)、識別子の順に並べる。
+夜の王、地変、施設の種類は、初期データの並び順(`sort_order`)、識別子の順に並べる。
 そのほかは識別子の順とする。
 受け持ちはすべて `master-service` である。
 開始地点、収縮候補地、第二収縮地点、拠点候補地、フィールドボスの一覧には、非表示の行を入れない。
@@ -164,7 +165,9 @@ Gateway は振り分けない。
   "spawnPointIds": [1],
   "zoneIds": [4, 7],
   "secondShrinkPointIds": [4],
-  "nightBossIds": [3]
+  "nightBossIds": [3],
+  "basePointIds": [7, 17],
+  "facilityTypeIds": ["small_fort", "church"]
 }
 ```
 
@@ -180,7 +183,9 @@ Gateway は振り分けない。
   "spawnPoints": [{ "id": 1, "nameJa": "北東の教会", "x": 351.0, "y": 387.0, "isHidden": false }],
   "zones": [{ "id": 4, "nameJa": "最北", "centerX": 583.0, "centerY": 297.0, "radius": 255.0, "isHidden": false }],
   "secondShrinkPoints": [{ "id": 4, "nameJa": "最北", "x": 583.0, "y": 297.0, "isHidden": false }],
-  "nightBosses": [{ "id": 3, "nameJa": "貪食ドラゴン", "day": 1 }]
+  "nightBosses": [{ "id": 3, "nameJa": "貪食ドラゴン", "day": 1 }],
+  "basePoints": [{ "id": 7, "mapId": "normal", "kind": "major", "nameJa": null, "isHidden": false }],
+  "facilityTypes": [{ "id": "small_fort", "nameJa": "小砦", "baseKind": "major", "hasAttribute": true }]
 }
 ```
 
@@ -205,11 +210,13 @@ Gateway は振り分けない。
 | `second_shrink_points` | `id`、`name_ja`、`x`、`y`、`hidden_at`、`created_at` |
 | `base_points` | `id`、`map_id`、`kind`、`name_ja`、`x`、`y`、`hidden_at`、`created_at` |
 | `field_bosses` | `id`、`name_ja`、`tier`、`hidden_at`、`created_at` |
+| `facility_types` | `id`、`name_ja`、`base_kind`、`has_attribute`、`sort_order`、`created_at` |
 
 座標と半径は `numeric(7,2)` とし、0 以上 1024 以下の検査の制約を付ける。
 `base_points` の `kind` は `character varying(20)` で、`major`、`minor`、`field_boss`、`fixed` のどれかに限る検査の制約を付ける。
 種類が固定のときに名前を必須にする決まりは、アプリケーションで確かめ、検査の制約にはしない。ほかの種類の名前の決まりと同じ場所で確かめるためである。
 `field_bosses` の `name_ja` は `character varying(100)`、`tier` は `character varying(20)` で、`normal`、`dreadful` のどちらかに限る検査の制約を付ける。
+`facility_types` の `id` は `character varying(50)`、`base_kind` は `character varying(20)` で、`major`、`minor` のどちらかに限る検査の制約を付ける。初期データだけで持ち、`hidden_at` は持たない。
 名前の重なりは制約で止めない。
 `hidden_at` は `timestamp with time zone` で、`NULL` は表示中を表す。
 
@@ -266,6 +273,9 @@ Gateway は振り分けない。
 | `AC-ADM-40` | 拠点候補地を `kind: "fixed"` で `nameJa` を空にして登録すると 400 が返り、`message` が「名前を入れてください」で、行が増えない |
 | `AC-ADM-41` | 画面で拠点候補地を選び、マップを押して種類に「固定」を選び、名前に「封牢」と入れて保存すると、一覧の行に「固定」と出て、マップに「固」の丸が出る |
 | `AC-ADM-42` | 画面で拠点候補地の種類に「固定」を選び、名前を空のまま「保存する」を押すと、名前の欄の下に「名前を入れてください」と出て、送らない |
+| `AC-ADM-43` | 初期データの `GET /api/v1/facility-types` は 9 件で、`major` が 6 件、`minor` が 3 件、先頭が「小砦」で、`hasAttribute` が `true` なのは `major` の 6 件だけである |
+| `AC-ADM-44` | 内部の API に `basePointIds: [1, 99999]` を送ると、`basePoints` に 1 だけが `mapId` と `kind` つきで入って返る |
+| `AC-ADM-45` | 内部の API に `facilityTypeIds: ["small_fort", "unknown"]` を送ると、`facilityTypes` に `small_fort` だけが入って返る |
 
 ## 8. 未決事項
 

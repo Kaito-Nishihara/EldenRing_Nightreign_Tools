@@ -46,6 +46,7 @@
 | [決定の記録 0019](decisions/0019-field-boss-names.md) | フィールドボスの名前を場所と結び付けずに持つ |
 | [決定の記録 0020](decisions/0020-fontsource.md) | 書体を @fontsource のパッケージから配る |
 | [決定の記録 0021](decisions/0021-fixed-base-points.md) | 毎回同じ場所にある拠点を、拠点候補地の種類「固定」として持つ |
+| [決定の記録 0022](decisions/0022-record-base-facilities.md) | 記録に、拠点候補地ごとの施設の種類と属性を持たせる |
 
 仕様に迷ったときは、要件定義を正本とする。
 図や試作と要件定義が食い違っていたら、要件定義が正しい。

@@ -42,7 +42,7 @@ PostgreSQL のコンテナは 1 つとし、サービスごとにデータベー
 
 | サービス | データベース | 利用者 | テーブル |
 |---|---|---|---|
-| `master-service` | `nightreign_master` | `nightreign_master` | `bosses`、`boss_weaknesses`、`jihen`、`spawn_points`、`shrink_zones`、`second_shrink_points`、`base_points`、`night_bosses` |
+| `master-service` | `nightreign_master` | `nightreign_master` | `bosses`、`boss_weaknesses`、`jihen`、`spawn_points`、`shrink_zones`、`second_shrink_points`、`base_points`、`night_bosses`、`field_bosses`、`facility_types` |
 | `record-service` | `nightreign_record` | `nightreign_record` | `play_records`、`shrink_entries` |
 | `relic-service` | `nightreign_relic` | `nightreign_relic` | `relic_effect_categories`、`relic_effects`、`relic_effect_ranks` |
 
@@ -77,7 +77,7 @@ PostgreSQL のコンテナは 1 つとし、サービスごとにデータベー
 
 - 記録(`play_records`、`shrink_entries`)は消さない(決定の記録 [0005](../decisions/0005-keep-play-records.md))。
 - マスタも消さない。管理の画面で要らなくなった行は、`hidden_at` に日時を入れて非表示にする(決定の記録 [0013](../decisions/0013-hide-masters-instead-of-delete.md))。非表示にできるのは、開始地点、収縮候補地、第二収縮地点、拠点候補地である。
-- 同じデータベースの中の外部キーは `ON DELETE RESTRICT` にする。ただし、親を消すと子が要らなくなるもの(`boss_weaknesses`、`relic_effect_ranks`、`shrink_entries`)は `ON DELETE CASCADE` にする。
+- 同じデータベースの中の外部キーは `ON DELETE RESTRICT` にする。ただし、親を消すと子が要らなくなるもの(`boss_weaknesses`、`relic_effect_ranks`、`shrink_entries`、`base_entries`)は `ON DELETE CASCADE` にする。
 
 ### 5.5 マイグレーション
 
@@ -124,6 +124,7 @@ docker compose up --build
 | `base_points` | 37 | V7 と wiki の地図 | `map_id` は `normal`。大拠点 16、小拠点 11、強敵 10。座標は wiki の地図から写した(決定の記録 [0018](../decisions/0018-base-point-kinds.md)) |
 | `night_bosses` | 35 | V10 | 1 日目 14 体、2 日目 21 体 |
 | `field_bosses` | 22 | wiki | 通常 11 体、恐るべき強敵 11 体。名前は下の表のとおり(決定の記録 [0019](../decisions/0019-field-boss-names.md)) |
+| `facility_types` | 9 | wiki | 大拠点の施設 6、小拠点の施設 3。下の表のとおり(決定の記録 [0022](../decisions/0022-record-base-facilities.md)) |
 | `relic_effect_categories` | 8 | V11 | |
 | `relic_effects`、`relic_effect_ranks` | V11 のすべて | V11 | |
 
@@ -164,6 +165,20 @@ docker compose up --build
 | 通常(`normal`) | 亜人の女王、黄金カバ、王配の赤狼、黒き刃の刺客、ザミェルの古英雄、獅子の混種、接ぎ木の貴公子、ミランダフラワー、夜の騎兵、王族の幽鬼、老獅子 |
 | 恐るべき強敵(`dreadful`) | 黄金樹の化身、カーリアの親衛騎士、丘陵の飛竜、黒き剣の眷属、死儀礼の鳥、鈴玉狩り、祖霊、爛れた樹霊、ツリーガード、溶岩土竜、竜のツリーガード |
 
+施設の種類(表の順を並び順 `sort_order` とする):
+
+| 識別子 | 名前 | 拠点の種類 | 属性 |
+|---|---|---|---|
+| `small_fort` | 小砦 | `major` | 持つ |
+| `great_church` | 大教会 | `major` | 持つ |
+| `great_encampment` | 大野営地 | `major` | 持つ |
+| `ruins` | 遺跡 | `major` | 持つ |
+| `swamp` | 湖沼 | `major` | 持つ |
+| `forge_village` | 鍛冶村 | `major` | 持つ |
+| `church` | 教会 | `minor` | 持たない |
+| `sorcerers_rise` | 魔術師塔 | `minor` | 持たない |
+| `village` | 村 | `minor` | 持たない |
+
 ### 5.7 全体の関係
 
 テーブルの関係は、サービスのデータベースの中で閉じていて、記録からマスタへは識別子だけを持つことを読み取ってほしい。
@@ -180,6 +195,7 @@ erDiagram
     jihen
     night_bosses
     field_bosses
+    facility_types
 ```
 
 `record-service`(`nightreign_record`):
@@ -187,6 +203,7 @@ erDiagram
 ```mermaid
 erDiagram
     play_records ||--|{ shrink_entries : "収縮先"
+    play_records ||--o{ base_entries : "拠点の施設"
 ```
 
 `relic-service`(`nightreign_relic`):
@@ -197,7 +214,7 @@ erDiagram
     relic_effects ||--|{ relic_effect_ranks : "ランクの値"
 ```
 
-`play_records` は、夜の王、地変、開始地点、1 日目と 2 日目の夜ボスを、`shrink_entries` は収縮候補地か第二収縮地点を、識別子で持つ。
+`play_records` は、夜の王、地変、開始地点、1 日目と 2 日目の夜ボスを、`shrink_entries` は収縮候補地か第二収縮地点を、`base_entries` は拠点候補地と施設の種類を、識別子で持つ。
 どれも `nightreign_master` の行の識別子で、外部キーはない。
 `shrink_entries` の 1 行は、第 1 次なら収縮候補地を、第 2 次なら第二収縮地点を持つ(決定の記録 [0008](../decisions/0008-second-shrink-by-point.md))。
 `base_points` は、どこからも参照されない(決定の記録 [0010](../decisions/0010-night-boss-in-record.md))。

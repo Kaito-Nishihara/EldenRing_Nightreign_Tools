@@ -64,6 +64,62 @@ describe("usePlayRecordForm の下書き(プレイ記録 3.6)", () => {
   });
 });
 
+describe("usePlayRecordForm の拠点の施設(プレイ記録 3.7)", () => {
+  const smallFort = { id: "small_fort", nameJa: "小砦", baseKind: "major", hasAttribute: true } as const;
+  const church = { id: "church", nameJa: "教会", baseKind: "minor", hasAttribute: false } as const;
+
+  it("施設を入れると入り、「選ばない」に戻すと外れる。属性を持たない施設の属性は null にする", () => {
+    const { result } = renderHook(() => usePlayRecordForm());
+
+    act(() => result.current.setBase(7, smallFort, "fire"));
+    act(() => result.current.setBase(17, church, "fire"));
+    expect(result.current.draft.bases).toEqual([
+      { basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" },
+      { basePointId: 17, facilityTypeId: "church", attribute: null },
+    ]);
+
+    act(() => result.current.setBase(7, null, null));
+    expect(result.current.draft.bases).toEqual([{ basePointId: 17, facilityTypeId: "church", attribute: null }]);
+  });
+
+  it("AC-REC-37: 拠点を 1 つ入れて 1 秒たつと下書きに残り、開き直すと戻る", () => {
+    const first = renderHook(() => usePlayRecordForm());
+    act(() => first.result.current.setBase(7, smallFort, "fire"));
+    act(() => vi.advanceTimersByTime(DRAFT_SAVE_DELAY_MS));
+    first.unmount();
+
+    const second = renderHook(() => usePlayRecordForm());
+
+    expect(second.result.current.draft.bases).toEqual([{ basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" }]);
+    expect(second.result.current.restored).toBe(true);
+  });
+
+  it("AC-REC-36: 拠点を 1 つ入れて保存すると、送る bases に 1 件入り、保存の後に拠点の施設が空になる", async () => {
+    createPlayRecord.mockResolvedValue({ id: 1, createdAt: "2026-10-18T00:00:00Z" });
+    const { result } = renderHook(() => usePlayRecordForm());
+    fillMinimum(result);
+    act(() => result.current.setBase(7, smallFort, "fire"));
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(createPlayRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ bases: [{ basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" }] })
+    );
+    expect(result.current.draft.bases).toEqual([]);
+  });
+
+  it("「やり直す」で拠点の施設も空になる", () => {
+    const { result } = renderHook(() => usePlayRecordForm());
+    act(() => result.current.setBase(7, smallFort, null));
+
+    act(() => result.current.reset());
+
+    expect(result.current.draft.bases).toEqual([]);
+  });
+});
+
 describe("usePlayRecordForm の保存(プレイ記録 3.5)", () => {
   it("AC-REC-13: 保存に成功すると、スロットと備考が空になり、条件は残り、下書きが消える", async () => {
     createPlayRecord.mockResolvedValue({ id: 42, createdAt: "2026-10-18T00:00:00Z" });

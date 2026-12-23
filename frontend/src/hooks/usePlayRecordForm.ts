@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPlayRecord } from "@/lib/api";
 import { ApiError } from "@/lib/apiError";
+import { putBase } from "@/lib/recordBases";
 import {
   DRAFT_STORAGE_KEY,
   clearAfterSave,
@@ -18,6 +19,7 @@ import {
   type RecordDraft,
   type Slot,
 } from "@/lib/recordDraft";
+import type { BaseAttribute, FacilityType } from "@/types";
 
 /** 下書きを書くまで待つ時間。入力が止まってから書く(プレイ記録 3.6) */
 export const DRAFT_SAVE_DELAY_MS = 1000;
@@ -53,7 +55,7 @@ export function usePlayRecordForm() {
     if (stored !== null) {
       setDraft(stored);
       setActiveSlot(firstEmptySlot(stored));
-      setRestored(filledCount(stored) > 0 || stored.note.length > 0);
+      setRestored(filledCount(stored) > 0 || stored.note.length > 0 || stored.bases.length > 0);
     } else if (raw !== null) {
       removeStorage();
     }
@@ -103,6 +105,19 @@ export function usePlayRecordForm() {
     [activeSlot, draft, update]
   );
 
+  /**
+   * 拠点候補地の施設を入れ直す(プレイ記録 3.7)。
+   * 施設の種類に null(「選ばない」)を渡すと、その拠点候補地の入力を外す。
+   */
+  const setBase = useCallback(
+    (basePointId: number, facility: FacilityType | null, attribute: BaseAttribute | null) =>
+      update((d) => ({ ...d, bases: putBase(d.bases, basePointId, facility, attribute) })),
+    [update]
+  );
+
+  /** 拠点の施設をすべて外す。地変を変えて出す拠点候補地が変わったときに使う(AC-REC-39) */
+  const clearBases = useCallback(() => update((d) => (d.bases.length === 0 ? d : { ...d, bases: [] })), [update]);
+
   /** スロットを空にして選び直す */
   const clearSlot = useCallback(
     (slot: Slot) => {
@@ -112,7 +127,7 @@ export function usePlayRecordForm() {
     [update]
   );
 
-  /** 「やり直す」。条件は残し、スロットと夜ボスと備考を空にする(プレイ記録 3.5) */
+  /** 「やり直す」。条件は残し、スロットと夜ボスと備考と拠点の施設を空にする(プレイ記録 3.5) */
   const reset = useCallback(() => {
     update(clearAfterSave);
     setActiveSlot({ day: 1, phase: 1 });
@@ -162,6 +177,8 @@ export function usePlayRecordForm() {
     setNightBossId,
     setNote,
     fillActiveSlot,
+    setBase,
+    clearBases,
     clearSlot,
     reset,
     submit,

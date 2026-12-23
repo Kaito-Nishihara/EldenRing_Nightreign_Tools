@@ -94,7 +94,24 @@ describe("lib/recordDraft の保存の条件(プレイ記録 3.5)", () => {
         { day: 1, phase: 1, zoneId: 4, secondShrinkPointId: null },
         { day: 1, phase: 2, zoneId: null, secondShrinkPointId: 7 },
       ],
+      bases: [],
     });
+  });
+
+  it("AC-REC-36: 拠点の施設は拠点候補地の識別子の順に bases で送る", () => {
+    const draft: RecordDraft = {
+      ...withConditions(),
+      slots: { ...emptyDraft().slots, "1-1": 4 },
+      bases: [
+        { basePointId: 17, facilityTypeId: "church", attribute: null },
+        { basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" },
+      ],
+    };
+
+    expect(toRequest(draft)?.bases).toEqual([
+      { basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" },
+      { basePointId: 17, facilityTypeId: "church", attribute: null },
+    ]);
   });
 
   it("AC-REC-13: 保存の後は条件を残し、スロットと夜ボスと備考を空にする", () => {
@@ -104,6 +121,7 @@ describe("lib/recordDraft の保存の条件(プレイ記録 3.5)", () => {
       day2NightBossId: 9,
       note: "メモ",
       slots: { "1-1": 4, "1-2": 7, "2-1": 1, "2-2": 2 },
+      bases: [{ basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" }],
     };
 
     expect(clearAfterSave(draft)).toEqual({ ...emptyDraft(), bossId: "gladius", jihenId: "crater", spawnPointId: 1 });
@@ -111,10 +129,36 @@ describe("lib/recordDraft の保存の条件(プレイ記録 3.5)", () => {
 });
 
 describe("lib/recordDraft の下書き(プレイ記録 3.6)", () => {
-  it("版 2 の下書きは、そのまま読める", () => {
-    const draft = { ...withConditions(), slots: { ...emptyDraft().slots, "1-2": 7 } };
+  it("版 3 の下書きは、拠点の施設を含めてそのまま読める", () => {
+    const draft: RecordDraft = {
+      ...withConditions(),
+      slots: { ...emptyDraft().slots, "1-2": 7 },
+      bases: [{ basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" }],
+    };
 
     expect(parseDraft(JSON.stringify(draft))).toEqual(draft);
+  });
+
+  it("AC-REC-38: 版 2 の下書きは、スロットを戻し、拠点の施設を空にして読む", () => {
+    // 版 2 の下書きは bases を持たない
+    const old: Record<string, unknown> = { ...withConditions(), slots: { ...emptyDraft().slots, "1-2": 7 }, version: 2 };
+    delete old.bases;
+
+    expect(parseDraft(JSON.stringify(old))).toEqual({ ...withConditions(), slots: { ...emptyDraft().slots, "1-2": 7 }, bases: [] });
+  });
+
+  it("拠点の施設の読めない行と、同じ拠点候補地の 2 つ目からの行は捨て、知らない属性は属性なしとして読む", () => {
+    const raw = JSON.stringify({
+      ...emptyDraft(),
+      bases: [
+        { basePointId: 7, facilityTypeId: "small_fort", attribute: "unknown" },
+        { basePointId: 7, facilityTypeId: "ruins", attribute: "fire" },
+        { basePointId: "17", facilityTypeId: "church", attribute: null },
+        "x",
+      ],
+    });
+
+    expect(parseDraft(raw)?.bases).toEqual([{ basePointId: 7, facilityTypeId: "small_fort", attribute: null }]);
   });
 
   it("AC-REC-22: 版 1 の下書きは読まない", () => {

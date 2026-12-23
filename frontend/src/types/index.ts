@@ -67,6 +67,33 @@ export interface BasePoint {
   y: number;
 }
 
+/**
+ * 拠点の施設の属性(プレイ記録 4 章)。夜の王の弱点の識別子にそろえる。
+ * 大拠点の施設にだけ付く。
+ */
+export type BaseAttribute =
+  | "fire"
+  | "magic"
+  | "holy"
+  | "lightning"
+  | "frost"
+  | "poison"
+  | "scarlet_rot"
+  | "bleed"
+  | "sleep"
+  | "madness"
+  | "death";
+
+/** 施設の種類(GET /api/v1/facility-types、決定の記録 0022)。拠点候補地にプレイごとに出る建物 */
+export interface FacilityType {
+  id: string;
+  nameJa: string;
+  /** どの拠点候補地に出る施設か */
+  baseKind: "major" | "minor";
+  /** 属性を持つ施設か。大拠点の施設だけが持つ */
+  hasAttribute: boolean;
+}
+
 /** フィールドボスの分類(決定の記録 0019)。normal は通常のフィールドボス、dreadful は恐るべき強敵 */
 export type FieldBossTier = "normal" | "dreadful";
 
@@ -151,6 +178,16 @@ export interface CreatePlayRecordRequest {
   day2NightBossId: number | null;
   note: string | null;
   entries: CreatePlayRecordEntry[];
+  /** 拠点候補地ごとの施設。空なら施設を記録しない */
+  bases: CreatePlayRecordBase[];
+}
+
+/** 保存する拠点候補地の施設(決定の記録 0022) */
+export interface CreatePlayRecordBase {
+  basePointId: number;
+  facilityTypeId: string;
+  /** null は属性なし */
+  attribute: BaseAttribute | null;
 }
 
 /**

@@ -1,0 +1,163 @@
+# PR ごとに dotnet-review のレビューを走らせ、結果を PR のコメントに書く。
+# 持ち込み先のリポジトリの .github/workflows/ に写して使う。
+# 仕様: dotnet-review-agent の docs/design/review-ci.md
+#
+# 持ち込み先の secrets に登録するもの:
+#   CLAUDE_CODE_OAUTH_TOKEN    手元で `claude setup-token` を走らせて作るトークン
+#   DOTNET_REVIEW_AGENT_TOKEN  dotnet-review-agent のリポジトリの Contents を読むだけの fine-grained のトークン
+# variables に登録できるもの(なければ既定の値を使う):
+#   DOTNET_REVIEW_AGENT_REPO   既定は Kaito-Nishihara/dotnet-review-agent
+#   DOTNET_REVIEW_AGENT_REF    既定は main
+name: dotnet-review
+
+on:
+  pull_request:
+    # push のたびには走らせない。Claude の使用量を早く使い切らないため
+    types: [opened, reopened, ready_for_review]
+
+# 同じ PR の実行が重なったら、古いほうを取り消す
+concurrency:
+  group: dotnet-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  AGENT_REPO: ${{ vars.DOTNET_REVIEW_AGENT_REPO || 'Kaito-Nishihara/dotnet-review-agent' }}
+  AGENT_REF: ${{ vars.DOTNET_REVIEW_AGENT_REF || 'main' }}
+
+jobs:
+  # Claude が動くジョブ。PR を読むだけにし、PR に書き込む権限を渡さない。
+  # レビュー役は PR のコードを読むので、コードに紛れ込ませた指示に従ってしまっても、PR へ書き込めないようにする
+  review:
+    # draft と fork からの PR は飛ばす。fork からの PR では secrets を使えず、知らない人のコードで動かさないため
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      # claude-code-action が GitHub App で認証するため
+      id-token: write
+    steps:
+      - name: レビューするリポジトリを取る
+        uses: actions/checkout@v4
+        with:
+          # base のブランチとの差分を取るため、履歴ごと取る
+          fetch-depth: 0
+
+      - name: dotnet-review-agent を取る
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.AGENT_REPO }}
+          ref: ${{ env.AGENT_REF }}
+          token: ${{ secrets.DOTNET_REVIEW_AGENT_TOKEN }}
+          path: .dotnet-review-agent
+
+      - name: 作業用の場所を git の差分から外す
+        run: |
+          printf '.dotnet-review-agent/\n.dotnet-review-out/\n' >> .git/info/exclude
+          mkdir -p .dotnet-review-out
+
+      - name: レビューする
+        uses: anthropics/claude-code-action@v1
+        env:
+          # claude -p は、何もせずにバックグラウンドの workflow を待つ時間が既定の 10 分を超えると打ち切り、途中の結果を捨てる。
+          # レビューは 10 分を超えることがあるため、ジョブの 30 分の上限より短い 25 分まで待つ
+          CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1500000"
+        with:
+          # ANTHROPIC_API_KEY は渡さない。両方あると API キーが優先され、API の課金になるため
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: /dotnet-review:review --base origin/${{ github.event.pull_request.base.ref }} --json .dotnet-review-out/review.json
+          settings: '{"enableWorkflows": true}'
+          # Claude の出力は既定でログに伏せられ、失敗の原因が追えない。
+          # 調べるときだけリポジトリの変数 DOTNET_REVIEW_DEBUG を true にして、全部をログに出す。
+          # ログにはコードの一部とレビューの途中経過が出るため、調べ終えたら変数を消す
+          show_full_output: ${{ vars.DOTNET_REVIEW_DEBUG == 'true' }}
+          # --max-budget-usd は付けない。付けると claude -p はバックグラウンドの workflow を待たずに止め、
+          # review.json を書く前にセッションが終わる。使用量の歯止めは、ジョブの 30 分の上限に任せる
+          claude_args: >-
+            --plugin-dir .dotnet-review-agent/plugins/dotnet-review
+            --allowedTools "Workflow(dotnet-review:review-fanout),mcp__plugin_dotnet-review_learn__*,Bash(git diff *),Bash(git ls-files *),Bash(git rev-parse *),Bash(git status *),Bash(docker info *),Bash(docker run *),Write"
+
+      - name: 結果を成果物に残す
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-review
+          path: .dotnet-review-out/
+          if-no-files-found: ignore
+          # 置き場が「.」で始まる隠しフォルダなので、既定のままだと中身が外されて何も上がらない
+          include-hidden-files: true
+
+      - name: 結果を確かめる
+        # 結果がない、または対象が大きすぎてレビューしていないときは、ジョブを失敗にする
+        run: |
+          test -f .dotnet-review-out/review.json || { echo "review.json がない"; exit 1; }
+          status=$(python3 -c "import json;print(json.load(open('.dotnet-review-out/review.json',encoding='utf-8-sig')).get('status','reviewed'))")
+          echo "status: $status"
+          [ "$status" != "too_large" ]
+
+  # PR にコメントを書くジョブ。Claude は使わず、JSON を決まった形に並べるだけにする
+  comment:
+    needs: review
+    # 取り消されたときと、起動の条件で飛ばされたときは書かない
+    if: always() && (needs.review.result == 'success' || needs.review.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: コメントを作るスクリプトを取る
+        id: agent
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.AGENT_REPO }}
+          ref: ${{ env.AGENT_REF }}
+          token: ${{ secrets.DOTNET_REVIEW_AGENT_TOKEN }}
+          path: .dotnet-review-agent
+          sparse-checkout: ci/github
+
+      - name: レビューの結果を受け取る
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: dotnet-review
+          path: .dotnet-review-out
+
+      - name: コメントを作る
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "${{ steps.agent.outcome }}" = "success" ]; then
+            python3 .dotnet-review-agent/ci/github/render_comment.py \
+              --json .dotnet-review-out/review.json \
+              --review-result "${{ needs.review.result }}" \
+              --repo "${{ github.repository }}" \
+              --sha "${{ github.event.pull_request.head.sha }}" \
+              --run-url "$RUN_URL" \
+              --server-url "${{ github.server_url }}" > comment.md
+          else
+            # スクリプトを取れないときも、結果がないことだけは伝える。
+            # バッククォートは Markdown の書式として、文字のまま出す
+            # shellcheck disable=SC2016
+            printf '%s\n' '<!-- dotnet-review -->' '## dotnet-review: レビューを終えられませんでした' '' \
+              'dotnet-review-agent のリポジトリを読めませんでした。`DOTNET_REVIEW_AGENT_TOKEN` を確かめてください。' \
+              '指摘が 0 件だったという意味ではありません。' '' "[実行の記録]($RUN_URL)" > comment.md
+          fi
+
+      - name: PR に書く
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        # 目印のある前のコメントがあれば書き換え、なければ新しく書く。PR ごとにコメントを 1 件にするため
+        run: |
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- dotnet-review -->"))) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md > /dev/null
+            echo "コメント $id を書き換えた"
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file comment.md
+          fi

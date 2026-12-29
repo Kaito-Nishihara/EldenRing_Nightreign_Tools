@@ -182,7 +182,9 @@ public class MasterEndpointsTests(MasterServiceFactory factory) : IClassFixture<
         Assert.Contains(endpoints, e => e.Path.StartsWith("/internal/v1", StringComparison.Ordinal));
         foreach (var (path, method) in endpoints)
         {
-            var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+            // ループの中で作るので、要求と応答を回ごとに破棄する。Assert で抜けたときも解放する
+            using var request = new HttpRequestMessage(new HttpMethod(method), path);
+            using var response = await client.SendAsync(request);
             Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, method + " " + path + " が " + (int)response.StatusCode + " を返した");
         }
     }

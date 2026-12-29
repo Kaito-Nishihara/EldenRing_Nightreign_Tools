@@ -140,7 +140,7 @@ public class MasterEndpointsTests(MasterServiceFactory factory) : IClassFixture<
     [Fact]
     public async Task AC_ADM_21_mapIdが通常でも地変でもなければ404を返す()
     {
-        var response = await factory.CreateClientWithServiceKey().GetAsync("/api/v1/base-points?mapId=unknown");
+        using var response = await factory.CreateClientWithServiceKey().GetAsync("/api/v1/base-points?mapId=unknown");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -182,14 +182,16 @@ public class MasterEndpointsTests(MasterServiceFactory factory) : IClassFixture<
         Assert.Contains(endpoints, e => e.Path.StartsWith("/internal/v1", StringComparison.Ordinal));
         foreach (var (path, method) in endpoints)
         {
-            var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+            // ループの中で作るので、要求と応答を回ごとに破棄する。Assert で抜けたときも解放する
+            using var request = new HttpRequestMessage(new HttpMethod(method), path);
+            using var response = await client.SendAsync(request);
             Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, method + " " + path + " が " + (int)response.StatusCode + " を返した");
         }
     }
 
     private async Task<List<JsonElement>> GetArrayAsync(string path)
     {
-        var response = await factory.CreateClientWithServiceKey().GetAsync(path);
+        using var response = await factory.CreateClientWithServiceKey().GetAsync(path);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return document.RootElement.EnumerateArray().Select(e => e.Clone()).ToList();

@@ -35,8 +35,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      # claude-code-action が GitHub App で認証するため
-      id-token: write
     steps:
       - name: レビューするリポジトリを取る
         uses: actions/checkout@v4
@@ -57,26 +55,49 @@ jobs:
           printf '.dotnet-review-agent/\n.dotnet-review-out/\n' >> .git/info/exclude
           mkdir -p .dotnet-review-out
 
+      - name: Node を用意する
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Claude Code の CLI を入れる
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+
+      # claude-code-action は使わない。action は SDK で Claude を動かし、Claude が手番を終えると
+      # 裏の workflow の結果を待たずにセッションを閉じるため(決定の記録 0006)。
+      # claude -p は、手番の後も裏の workflow が終わるまで待ち、結果を受けて Claude にもう一度手番を渡す
       - name: レビューする
-        uses: anthropics/claude-code-action@v1
         env:
-          # claude -p は、何もせずにバックグラウンドの workflow を待つ時間が既定の 10 分を超えると打ち切り、途中の結果を捨てる。
+          # ANTHROPIC_API_KEY は渡さない。両方あると API キーが優先され、API の課金になるため
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 裏の workflow を待つ上限は既定で 10 分で、超えると途中の結果を捨てる。
           # レビューは 10 分を超えることがあるため、ジョブの 30 分の上限より短い 25 分まで待つ
           CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1500000"
-        with:
-          # ANTHROPIC_API_KEY は渡さない。両方あると API キーが優先され、API の課金になるため
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          prompt: /dotnet-review:review --base origin/${{ github.event.pull_request.base.ref }} --json .dotnet-review-out/review.json
-          settings: '{"enableWorkflows": true}'
-          # Claude の出力は既定でログに伏せられ、失敗の原因が追えない。
-          # 調べるときだけリポジトリの変数 DOTNET_REVIEW_DEBUG を true にして、全部をログに出す。
-          # ログにはコードの一部とレビューの途中経過が出るため、調べ終えたら変数を消す
-          show_full_output: ${{ vars.DOTNET_REVIEW_DEBUG == 'true' }}
-          # --max-budget-usd は付けない。付けると claude -p はバックグラウンドの workflow を待たずに止め、
-          # review.json を書く前にセッションが終わる。使用量の歯止めは、ジョブの 30 分の上限に任せる
-          claude_args: >-
-            --plugin-dir .dotnet-review-agent/plugins/dotnet-review
-            --allowedTools "Workflow(dotnet-review:review-fanout),mcp__plugin_dotnet-review_learn__*,Bash(git diff *),Bash(git ls-files *),Bash(git rev-parse *),Bash(git status *),Bash(docker info *),Bash(docker run *),Write"
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          # Claude の出力は既定で捨てる。ログにコードの一部とレビューの途中経過が出るため。
+          # 調べるときだけリポジトリの変数 DOTNET_REVIEW_DEBUG を true にして、ログに出す。調べ終えたら変数を消す
+          SHOW_OUTPUT: ${{ vars.DOTNET_REVIEW_DEBUG == 'true' }}
+        # --bare は付けない。--bare では CLAUDE_CODE_OAUTH_TOKEN を読まず、裏の workflow も使えないため。
+        # --max-budget-usd も付けない。付けると裏の workflow を待たずに止め、review.json を書く前に終わる。
+        # 使用量の歯止めは、ジョブの 30 分の上限に任せる
+        run: |
+          if [ "$SHOW_OUTPUT" = "true" ]; then out=/dev/stdout; else out=/dev/null; fi
+          set +e
+          claude -p \
+            --plugin-dir .dotnet-review-agent/plugins/dotnet-review \
+            --settings '{"enableWorkflows": true}' \
+            --allowedTools "Workflow(dotnet-review:review-fanout)" "mcp__plugin_dotnet-review_learn__*" \
+              "Bash(git diff *)" "Bash(git ls-files *)" "Bash(git rev-parse *)" "Bash(git status *)" \
+              "Bash(docker info *)" "Bash(docker run *)" "Write" \
+            -- "/dotnet-review:review --base origin/$BASE_REF --json .dotnet-review-out/review.json" \
+            < /dev/null > "$out"
+          code=$?
+          set -e
+          # 出力を捨てても、終わり方だけはログに残す。stderr(待つ上限に届いたときの知らせなど)はそのまま出る
+          echo "claude -p の終わりの状態: $code"
+          exit "$code"
 
       - name: 結果を成果物に残す
         if: always()

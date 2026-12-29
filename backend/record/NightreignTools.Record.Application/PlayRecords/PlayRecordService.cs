@@ -28,8 +28,12 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
             request.Day1NightBossId,
             request.Day2NightBossId,
             request.Note,
-            request.Entries.Select(e => new ShrinkTarget(e.Day, e.Phase, e.ZoneId, e.SecondShrinkPointId)).ToList(),
+            // DTO の検証は配列の null の要素を誤りにしないので、参照する前にここで弾く(#159)
+            request.Entries
+                .Select(e => e ?? throw new BusinessRuleException("entries の要素は必須です"))
+                .Select(e => new ShrinkTarget(e.Day, e.Phase, e.ZoneId, e.SecondShrinkPointId)).ToList(),
             (request.Bases ?? [])
+                .Select(b => b ?? throw new BusinessRuleException("bases の要素は必須です"))
                 .Select(b => new BaseTarget(
                     b.BasePointId ?? throw new BusinessRuleException("bases[].basePointId は必須です"),
                     b.FacilityTypeId,

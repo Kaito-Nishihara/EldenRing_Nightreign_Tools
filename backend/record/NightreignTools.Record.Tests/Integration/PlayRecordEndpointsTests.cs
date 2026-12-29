@@ -293,6 +293,15 @@ public class PlayRecordEndpointsTests : IClassFixture<PlayRecordEndpointsTests.F
         await AssertRejectedAsync(WithBases(Enumerable.Range(1, 101).Select(i => Base(i, "small_fort")).ToArray()),
             HttpStatusCode.BadRequest, "bases は 100 件までです");
 
+    // 要素の null は形の誤り(必須がない)なので 400 にする。参照して 500 にしない(#159)
+    [Fact]
+    public async Task entriesの要素がnullだと400() =>
+        await AssertRejectedAsync(With("entries", new object?[] { null }), HttpStatusCode.BadRequest, "entries の要素は必須です");
+
+    [Fact]
+    public async Task basesの要素がnullだと400() =>
+        await AssertRejectedAsync(With("bases", new object?[] { null }), HttpStatusCode.BadRequest, "bases の要素は必須です");
+
     private static async Task<int> IdAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);

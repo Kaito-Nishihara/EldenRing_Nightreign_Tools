@@ -140,7 +140,7 @@ public class MasterEndpointsTests(MasterServiceFactory factory) : IClassFixture<
     [Fact]
     public async Task AC_ADM_21_mapIdが通常でも地変でもなければ404を返す()
     {
-        var response = await factory.CreateClientWithServiceKey().GetAsync("/api/v1/base-points?mapId=unknown");
+        using var response = await factory.CreateClientWithServiceKey().GetAsync("/api/v1/base-points?mapId=unknown");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -191,7 +191,7 @@ public class MasterEndpointsTests(MasterServiceFactory factory) : IClassFixture<
 
     private async Task<List<JsonElement>> GetArrayAsync(string path)
     {
-        var response = await factory.CreateClientWithServiceKey().GetAsync(path);
+        using var response = await factory.CreateClientWithServiceKey().GetAsync(path);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return document.RootElement.EnumerateArray().Select(e => e.Clone()).ToList();

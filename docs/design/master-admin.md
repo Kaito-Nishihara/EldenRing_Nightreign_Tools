@@ -25,7 +25,7 @@
 - 地変のマップの拠点候補地の初期データ
 - 強敵の場所に、出るボスの名前を結び付けること。出るボスは毎回変わるためである
 - 地変と砦の地下に出るボスの初期データ
-- 記録の画面でフィールドボスを選ぶこと(#46 に残す)
+- 記録の画面でフィールドボスを選ぶこと([プレイ記録](play-record.md) 3.8 で行う)
 
 ## 3. 画面
 
@@ -167,7 +167,8 @@ Gateway は振り分けない。
   "secondShrinkPointIds": [4],
   "nightBossIds": [3],
   "basePointIds": [7, 17],
-  "facilityTypeIds": ["small_fort", "church"]
+  "facilityTypeIds": ["small_fort", "church"],
+  "fieldBossIds": [12]
 }
 ```
 
@@ -185,7 +186,8 @@ Gateway は振り分けない。
   "secondShrinkPoints": [{ "id": 4, "nameJa": "最北", "x": 583.0, "y": 297.0, "isHidden": false }],
   "nightBosses": [{ "id": 3, "nameJa": "貪食ドラゴン", "day": 1 }],
   "basePoints": [{ "id": 7, "mapId": "normal", "kind": "major", "nameJa": null, "isHidden": false }],
-  "facilityTypes": [{ "id": "small_fort", "nameJa": "小砦", "baseKind": "major", "hasAttribute": true }]
+  "facilityTypes": [{ "id": "small_fort", "nameJa": "小砦", "baseKind": "major", "hasAttribute": true }],
+  "fieldBosses": [{ "id": 12, "nameJa": "…", "tier": "dreadful", "isHidden": false }]
 }
 ```
 
@@ -276,6 +278,7 @@ Gateway は振り分けない。
 | `AC-ADM-43` | 初期データの `GET /api/v1/facility-types` は 9 件で、`major` が 6 件、`minor` が 3 件、先頭が「小砦」で、`hasAttribute` が `true` なのは `major` の 6 件だけである |
 | `AC-ADM-44` | 内部の API に `basePointIds: [1, 99999]` を送ると、`basePoints` に 1 だけが `mapId` と `kind` つきで入って返る |
 | `AC-ADM-45` | 内部の API に `facilityTypeIds: ["small_fort", "unknown"]` を送ると、`facilityTypes` に `small_fort` だけが入って返る |
+| `AC-ADM-46` | 内部の API に `fieldBossIds: [12, 99999]` を送ると、`fieldBosses` に 12 だけが `tier` と `isHidden` つきで入って返る。非表示にした行も `isHidden: true` で返る |
 
 ## 8. 未決事項
 

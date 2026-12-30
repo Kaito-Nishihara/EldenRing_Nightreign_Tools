@@ -77,7 +77,7 @@ PostgreSQL のコンテナは 1 つとし、サービスごとにデータベー
 
 - 記録(`play_records`、`shrink_entries`)は消さない(決定の記録 [0005](../decisions/0005-keep-play-records.md))。
 - マスタも消さない。管理の画面で要らなくなった行は、`hidden_at` に日時を入れて非表示にする(決定の記録 [0013](../decisions/0013-hide-masters-instead-of-delete.md))。非表示にできるのは、開始地点、収縮候補地、第二収縮地点、拠点候補地である。
-- 同じデータベースの中の外部キーは `ON DELETE RESTRICT` にする。ただし、親を消すと子が要らなくなるもの(`boss_weaknesses`、`relic_effect_ranks`、`shrink_entries`、`base_entries`)は `ON DELETE CASCADE` にする。
+- 同じデータベースの中の外部キーは `ON DELETE RESTRICT` にする。ただし、親を消すと子が要らなくなるもの(`boss_weaknesses`、`relic_effect_ranks`、`shrink_entries`、`base_entries`、`field_boss_entries`)は `ON DELETE CASCADE` にする。
 
 ### 5.5 マイグレーション
 
@@ -204,6 +204,7 @@ erDiagram
 erDiagram
     play_records ||--|{ shrink_entries : "収縮先"
     play_records ||--o{ base_entries : "拠点の施設"
+    play_records ||--o{ field_boss_entries : "強敵のフィールドボス"
 ```
 
 `relic-service`(`nightreign_relic`):
@@ -214,7 +215,7 @@ erDiagram
     relic_effects ||--|{ relic_effect_ranks : "ランクの値"
 ```
 
-`play_records` は、夜の王、地変、開始地点、1 日目と 2 日目の夜ボスを、`shrink_entries` は収縮候補地か第二収縮地点を、`base_entries` は拠点候補地と施設の種類を、識別子で持つ。
+`play_records` は、夜の王、地変、開始地点、1 日目と 2 日目の夜ボスを、`shrink_entries` は収縮候補地か第二収縮地点を、`base_entries` は拠点候補地と施設の種類を、`field_boss_entries` は強敵の拠点候補地とフィールドボスを、識別子で持つ。
 どれも `nightreign_master` の行の識別子で、外部キーはない。
 `shrink_entries` の 1 行は、第 1 次なら収縮候補地を、第 2 次なら第二収縮地点を持つ(決定の記録 [0008](../decisions/0008-second-shrink-by-point.md))。
 `base_points` は、どこからも参照されない(決定の記録 [0010](../decisions/0010-night-boss-in-record.md))。

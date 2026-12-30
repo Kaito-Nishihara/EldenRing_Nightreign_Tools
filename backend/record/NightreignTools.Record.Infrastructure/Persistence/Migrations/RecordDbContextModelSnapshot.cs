@@ -78,6 +78,51 @@ namespace NightreignTools.Record.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NightreignTools.Record.Domain.Entities.FieldBossEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasComment("識別子。");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BasePointId")
+                        .HasColumnType("integer")
+                        .HasColumnName("base_point_id")
+                        .HasComment("強敵の拠点候補地の識別子。master-service の base_points の id で、種類が強敵のもの。");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("行を作った日時(UTC)。データベースの既定値で入る。");
+
+                    b.Property<int>("FieldBossId")
+                        .HasColumnType("integer")
+                        .HasColumnName("field_boss_id")
+                        .HasComment("フィールドボスの識別子。master-service の field_bosses の id。1 つの記録の違う場所に、同じフィールドボスが入ってもよい。");
+
+                    b.Property<int>("PlayRecordId")
+                        .HasColumnType("integer")
+                        .HasColumnName("play_record_id")
+                        .HasComment("このフィールドボスを持つ記録の識別子。");
+
+                    b.HasKey("Id")
+                        .HasName("pk_field_boss_entries");
+
+                    b.HasIndex("PlayRecordId", "BasePointId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_field_boss_entries_play_record_id_base_point_id");
+
+                    b.ToTable("field_boss_entries", "game", t =>
+                        {
+                            t.HasComment("1 つの記録の中の、強敵の拠点候補地ごとの実際に出たフィールドボス(プレイ記録 5 章、決定の記録 0023)。フィールドボスを入れなかった強敵の行は作らない。拠点候補地とフィールドボスは master-service が持つので、識別子だけを持つ。");
+                        });
+                });
+
             modelBuilder.Entity("NightreignTools.Record.Domain.Entities.PlayRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -212,6 +257,16 @@ namespace NightreignTools.Record.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_base_entries_play_records_play_record_id");
                 });
 
+            modelBuilder.Entity("NightreignTools.Record.Domain.Entities.FieldBossEntry", b =>
+                {
+                    b.HasOne("NightreignTools.Record.Domain.Entities.PlayRecord", null)
+                        .WithMany("FieldBosses")
+                        .HasForeignKey("PlayRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_field_boss_entries_play_records_play_record_id");
+                });
+
             modelBuilder.Entity("NightreignTools.Record.Domain.Entities.ShrinkEntry", b =>
                 {
                     b.HasOne("NightreignTools.Record.Domain.Entities.PlayRecord", null)
@@ -227,6 +282,8 @@ namespace NightreignTools.Record.Infrastructure.Persistence.Migrations
                     b.Navigation("Bases");
 
                     b.Navigation("Entries");
+
+                    b.Navigation("FieldBosses");
                 });
 #pragma warning restore 612, 618
         }

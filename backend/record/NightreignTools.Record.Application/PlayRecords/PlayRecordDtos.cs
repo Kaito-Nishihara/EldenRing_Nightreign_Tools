@@ -17,6 +17,7 @@ namespace NightreignTools.Record.Application.PlayRecords;
 /// <param name="Note">備考。前後の空白を除いて 500 文字以内。</param>
 /// <param name="Entries">収縮先。1 件以上 4 件以下。</param>
 /// <param name="Bases">拠点候補地ごとの施設。省くか空なら施設を記録しない。100 件まで。</param>
+/// <param name="FieldBosses">強敵の拠点候補地ごとのフィールドボス。省くか空なら記録しない。100 件まで。</param>
 public sealed record CreatePlayRecordRequest(
     [property: Required(ErrorMessage = "bossId は必須です")]
     [property: MaxLength(CreatePlayRecordRequest.IdMaxLength, ErrorMessage = "bossId は 50 文字以内です")]
@@ -35,7 +36,9 @@ public sealed record CreatePlayRecordRequest(
     [property: MaxLength(PlayRecord.MaxEntries, ErrorMessage = "entries は 1 件以上 4 件以下です")]
     IReadOnlyList<ShrinkEntryRequest> Entries,
     [property: MaxLength(PlayRecord.MaxBases, ErrorMessage = "bases は 100 件までです")]
-    IReadOnlyList<BaseEntryRequest>? Bases = null)
+    IReadOnlyList<BaseEntryRequest>? Bases = null,
+    [property: MaxLength(PlayRecord.MaxFieldBosses, ErrorMessage = "fieldBosses は 100 件までです")]
+    IReadOnlyList<FieldBossEntryRequest>? FieldBosses = null)
 {
     public const int IdMaxLength = 50;
     public const int RawNoteMaxLength = 2000;
@@ -71,6 +74,17 @@ public sealed record BaseEntryRequest(
     string FacilityTypeId,
     [property: MaxLength(BaseEntry.AttributeMaxLength, ErrorMessage = "bases[].attribute は 20 文字以内です")]
     string? Attribute);
+
+/// <summary>
+/// 1 つの強敵の拠点候補地のフィールドボス。
+/// </summary>
+/// <param name="BasePointId">強敵の拠点候補地の識別子。必須。</param>
+/// <param name="FieldBossId">フィールドボスの識別子。必須。</param>
+public sealed record FieldBossEntryRequest(
+    [property: Required(ErrorMessage = "fieldBosses[].basePointId は必須です")]
+    int? BasePointId,
+    [property: Required(ErrorMessage = "fieldBosses[].fieldBossId は必須です")]
+    int? FieldBossId);
 
 /// <summary>
 /// 記録の保存の出力(201)。

@@ -12,7 +12,7 @@ namespace NightreignTools.Record.Tests.Unit;
 /// </summary>
 public class MasterDirectoryClientTests
 {
-    private static readonly MasterReferenceQuery Query = new(["gladius"], [], [1], [4, 7], [4], [3], [7], ["small_fort"]);
+    private static readonly MasterReferenceQuery Query = new(["gladius"], [], [1], [4, 7], [4], [3], [7, 30], ["small_fort"], [12]);
 
     private const string ResolvedJson = """
         {
@@ -23,7 +23,8 @@ public class MasterDirectoryClientTests
           "secondShrinkPoints": [{ "id": 4, "nameJa": "最北", "x": 583.0, "y": 297.0, "isHidden": false }],
           "nightBosses": [{ "id": 3, "nameJa": "貪食ドラゴン", "day": 1 }],
           "basePoints": [{ "id": 7, "mapId": "normal", "kind": "major", "nameJa": null, "isHidden": false }],
-          "facilityTypes": [{ "id": "small_fort", "nameJa": "小砦", "baseKind": "major", "hasAttribute": true }]
+          "facilityTypes": [{ "id": "small_fort", "nameJa": "小砦", "baseKind": "major", "hasAttribute": true }],
+          "fieldBosses": [{ "id": 12, "nameJa": "黄金樹の化身", "tier": "dreadful", "isHidden": true }]
         }
         """;
 
@@ -43,8 +44,9 @@ public class MasterDirectoryClientTests
         Assert.Contains("\"bossIds\":[\"gladius\"]", handler.Bodies[0]);
         Assert.Contains("\"zoneIds\":[4,7]", handler.Bodies[0]);
         Assert.Contains("\"nightBossIds\":[3]", handler.Bodies[0]);
-        Assert.Contains("\"basePointIds\":[7]", handler.Bodies[0]);
+        Assert.Contains("\"basePointIds\":[7,30]", handler.Bodies[0]);
         Assert.Contains("\"facilityTypeIds\":[\"small_fort\"]", handler.Bodies[0]);
+        Assert.Contains("\"fieldBossIds\":[12]", handler.Bodies[0]);
     }
 
     [Fact]
@@ -61,6 +63,8 @@ public class MasterDirectoryClientTests
         var basePoint = Assert.Single(result.BasePoints);
         Assert.Equal(("normal", "major"), (basePoint.MapId, basePoint.Kind));
         Assert.True(Assert.Single(result.FacilityTypes).HasAttribute);
+        var fieldBoss = Assert.Single(result.FieldBosses);
+        Assert.Equal(("dreadful", true), (fieldBoss.Tier, fieldBoss.IsHidden));
     }
 
     [Theory]

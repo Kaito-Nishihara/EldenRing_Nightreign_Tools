@@ -21,6 +21,7 @@ public class PlayRecordEndpointsTests : IClassFixture<PlayRecordEndpointsTests.F
         _factory = factory;
         _factory.Masters.HiddenZoneIds.Clear();
         _factory.Masters.HiddenBasePointIds.Clear();
+        _factory.Masters.HiddenFieldBossIds.Clear();
         _factory.Masters.Unavailable = false;
         _client = factory.CreateClient();
         _client.DefaultRequestHeaders.Add(ServiceKeyMiddleware.HeaderName, RecordServiceFactory.ServiceKey);
@@ -292,6 +293,91 @@ public class PlayRecordEndpointsTests : IClassFixture<PlayRecordEndpointsTests.F
     public async Task basesが101件だと400() =>
         await AssertRejectedAsync(WithBases(Enumerable.Range(1, 101).Select(i => Base(i, "small_fort")).ToArray()),
             HttpStatusCode.BadRequest, "bases は 100 件までです");
+
+    private static object FieldBoss(int basePointId, int fieldBossId) => new { basePointId, fieldBossId };
+
+    private static Dictionary<string, object?> WithFieldBosses(params object[] fieldBosses) => With("fieldBosses", fieldBosses);
+
+    [Fact]
+    public async Task AC_REC_41_強敵にフィールドボスを入れて保存すると201でfield_boss_entriesに1行入る()
+    {
+        var before = await CountAsync("field_boss_entries");
+
+        var id = await IdAsync(await PostAsync(WithFieldBosses(FieldBoss(30, 12))));
+
+        Assert.Equal(before + 1, await CountAsync("field_boss_entries"));
+        var rows = await TestDatabase.QueryAsync(
+            $"SELECT base_point_id || ',' || field_boss_id FROM game.field_boss_entries WHERE play_record_id = {id}");
+        Assert.Equal(["30,12"], rows);
+    }
+
+    [Fact]
+    public async Task AC_REC_42_fieldBossesを省いて保存すると201でfield_boss_entriesの行が増えない()
+    {
+        var before = await CountAsync("field_boss_entries");
+
+        await IdAsync(await PostAsync(ValidRequest()));
+
+        Assert.Equal(before, await CountAsync("field_boss_entries"));
+    }
+
+    [Fact]
+    public async Task AC_REC_43_大拠点の拠点候補地は400で保存しない() =>
+        await AssertRejectedAsync(WithFieldBosses(FieldBoss(7, 12)), HttpStatusCode.BadRequest,
+            "basePointId '7' は強敵ではないため、フィールドボスを記録できません");
+
+    [Fact]
+    public async Task AC_REC_44_同じ強敵が2つあると400() =>
+        await AssertRejectedAsync(WithFieldBosses(FieldBoss(30, 1), FieldBoss(30, 12)), HttpStatusCode.BadRequest,
+            "fieldBosses の basePointId=30 が重複しています");
+
+    [Fact]
+    public async Task AC_REC_45_違う強敵に同じフィールドボスを入れると201でfield_boss_entriesに2行入る()
+    {
+        var id = await IdAsync(await PostAsync(WithFieldBosses(FieldBoss(30, 12), FieldBoss(31, 12))));
+
+        var rows = await TestDatabase.QueryAsync(
+            $"SELECT base_point_id || ',' || field_boss_id FROM game.field_boss_entries WHERE play_record_id = {id} ORDER BY base_point_id");
+        Assert.Equal(["30,12", "31,12"], rows);
+    }
+
+    [Fact]
+    public async Task AC_REC_46_存在しないフィールドボスは404で保存しない() =>
+        await AssertRejectedAsync(WithFieldBosses(FieldBoss(30, 99)), HttpStatusCode.NotFound, "fieldBossId '99' は存在しません");
+
+    [Fact]
+    public async Task AC_REC_47_非表示のフィールドボスは400で保存しない()
+    {
+        _factory.Masters.HiddenFieldBossIds.Add(13);
+
+        await AssertRejectedAsync(WithFieldBosses(FieldBoss(30, 13)), HttpStatusCode.BadRequest, "fieldBossId '13' は非表示のため、記録に使えません");
+    }
+
+    [Fact]
+    public async Task AC_REC_48_地変が火口の記録に腐れ森の強敵を入れると400()
+    {
+        var request = WithFieldBosses(FieldBoss(42, 12));
+        request["jihenId"] = "crater";
+
+        await AssertRejectedAsync(request, HttpStatusCode.BadRequest, "basePointId '42' は、この記録のマップの拠点候補地ではありません");
+    }
+
+    [Fact]
+    public async Task AC_REC_49_fieldBossesが101件だと400() =>
+        await AssertRejectedAsync(WithFieldBosses(Enumerable.Range(1, 101).Select(i => FieldBoss(i, 12)).ToArray()),
+            HttpStatusCode.BadRequest, "fieldBosses は 100 件までです");
+
+    [Fact]
+    public async Task 存在しない強敵の拠点候補地は404で保存しない() =>
+        await AssertRejectedAsync(WithFieldBosses(FieldBoss(99, 12)), HttpStatusCode.NotFound, "basePointId '99' は存在しません");
+
+    [Fact]
+    public async Task fieldBossesの要素がnullだと400() =>
+        await AssertRejectedAsync(With("fieldBosses", new object?[] { null }), HttpStatusCode.BadRequest, "fieldBosses の要素は必須です");
+
+    [Fact]
+    public async Task fieldBossesのfieldBossIdがないと400() =>
+        await AssertRejectedAsync(WithFieldBosses(new { basePointId = 30 }), HttpStatusCode.BadRequest, "fieldBosses[].fieldBossId は必須です");
 
     // 要素の null は形の誤り(必須がない)なので 400 にする。参照して 500 にしない(#159)
     [Fact]

@@ -12,9 +12,11 @@ public sealed class PlayRecord
     public const int MinEntries = 1;
     public const int MaxEntries = 4;
     public const int MaxBases = 100;
+    public const int MaxFieldBosses = 100;
 
     private readonly List<ShrinkEntry> _entries = [];
     private readonly List<BaseEntry> _bases = [];
+    private readonly List<FieldBossEntry> _fieldBosses = [];
 
     private PlayRecord()
     {
@@ -82,7 +84,14 @@ public sealed class PlayRecord
     public IReadOnlyList<BaseEntry> Bases => _bases;
 
     /// <summary>
-    /// 記録の中だけで確かめられる規則(収縮先の数、日と段階の組の重複、段階と収縮先の種類、備考の長さ、拠点候補地の重複、属性の識別子)を確かめて作る。
+    /// 強敵の拠点候補地ごとのフィールドボス。
+    /// 拠点候補地の識別子の順に並べる。
+    /// フィールドボスを入れなかった記録では空。
+    /// </summary>
+    public IReadOnlyList<FieldBossEntry> FieldBosses => _fieldBosses;
+
+    /// <summary>
+    /// 記録の中だけで確かめられる規則(収縮先の数、日と段階の組の重複、段階と収縮先の種類、備考の長さ、拠点候補地の重複、属性の識別子、強敵の拠点候補地の重複)を確かめて作る。
     /// 規則に反するときは <see cref="BusinessRuleException"/> を投げる。
     /// </summary>
     /// <param name="bossId">夜の王の識別子。空白だけは許さない。</param>
@@ -93,6 +102,7 @@ public sealed class PlayRecord
     /// <param name="note">備考。前後の空白を除いて 500 文字以内。空白だけなら null にする。</param>
     /// <param name="entries">収縮先。1 件以上 4 件以下で、日と段階の組は重ならない。</param>
     /// <param name="bases">拠点候補地ごとの施設。null か空なら施設を記録しない。100 件以下で、拠点候補地は重ならない。</param>
+    /// <param name="fieldBosses">強敵の拠点候補地ごとのフィールドボス。null か空なら記録しない。100 件以下で、拠点候補地は重ならない。</param>
     /// <returns>保存の前の記録。Id と CreatedAt は保存の後に入る。</returns>
     public static PlayRecord Create(
         string bossId,
@@ -102,7 +112,8 @@ public sealed class PlayRecord
         int? day2NightBossId,
         string? note,
         IReadOnlyCollection<ShrinkTarget> entries,
-        IReadOnlyCollection<BaseTarget>? bases = null)
+        IReadOnlyCollection<BaseTarget>? bases = null,
+        IReadOnlyCollection<FieldBossTarget>? fieldBosses = null)
     {
         if (string.IsNullOrWhiteSpace(bossId))
         {
@@ -136,6 +147,21 @@ public sealed class PlayRecord
             throw new BusinessRuleException($"basePointId={duplicateBase.Key} が重複しています");
         }
 
+        fieldBosses ??= [];
+        if (fieldBosses.Count > MaxFieldBosses)
+        {
+            throw new BusinessRuleException($"fieldBosses は {MaxFieldBosses} 件までです");
+        }
+
+        // 同じボスが違う場所に出ることは拒まない(決定の記録 0023)。場所だけを重ねない
+        var duplicateFieldBoss = fieldBosses
+            .GroupBy(f => f.BasePointId)
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateFieldBoss is not null)
+        {
+            throw new BusinessRuleException($"fieldBosses の basePointId={duplicateFieldBoss.Key} が重複しています");
+        }
+
         var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (trimmedNote is { Length: > NoteMaxLength })
         {
@@ -158,6 +184,9 @@ public sealed class PlayRecord
         record._bases.AddRange(bases
             .OrderBy(b => b.BasePointId)
             .Select(BaseEntry.Create));
+        record._fieldBosses.AddRange(fieldBosses
+            .OrderBy(f => f.BasePointId)
+            .Select(FieldBossEntry.Create));
         return record;
     }
 }

@@ -40,6 +40,39 @@ public class PlayRecordTests
         Assert.Equal("basePointId=7 が重複しています", ex.Message);
     }
 
+    [Fact]
+    public void 強敵のフィールドボスを拠点候補地の順に持つ()
+    {
+        var record = PlayRecord.Create("gladius", null, 1, null, null, null, [Day1First],
+            fieldBosses: [new FieldBossTarget(31, 12), new FieldBossTarget(30, 1)]);
+
+        Assert.Equal([(30, 1), (31, 12)], record.FieldBosses.Select(f => (f.BasePointId, f.FieldBossId)));
+    }
+
+    [Fact]
+    public void フィールドボスを渡さなければ空()
+    {
+        Assert.Empty(Create([Day1First]).FieldBosses);
+    }
+
+    [Fact]
+    public void AC_REC_44_同じ強敵が2つあると作れない()
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => PlayRecord.Create("gladius", null, 1, null, null, null, [Day1First],
+            fieldBosses: [new FieldBossTarget(30, 1), new FieldBossTarget(30, 12)]));
+
+        Assert.Equal("fieldBosses の basePointId=30 が重複しています", ex.Message);
+    }
+
+    [Fact]
+    public void AC_REC_45_違う強敵に同じフィールドボスを入れて作れる()
+    {
+        var record = PlayRecord.Create("gladius", null, 1, null, null, null, [Day1First],
+            fieldBosses: [new FieldBossTarget(30, 12), new FieldBossTarget(31, 12)]);
+
+        Assert.Equal(2, record.FieldBosses.Count);
+    }
+
     [Theory]
     [InlineData("unknown")]
     [InlineData("FIRE")]

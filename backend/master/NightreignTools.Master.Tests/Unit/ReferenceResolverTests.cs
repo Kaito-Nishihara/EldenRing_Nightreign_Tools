@@ -52,5 +52,6 @@ public class ReferenceResolverTests
         public Task<IReadOnlyList<NightBoss>> FindNightBossesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Record<NightBoss, int>("nightBosses", ids);
         public Task<IReadOnlyList<BasePoint>> FindBasePointsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Record<BasePoint, int>("basePoints", ids);
         public Task<IReadOnlyList<FacilityType>> FindFacilityTypesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken) => Record<FacilityType, string>("facilityTypes", ids);
+        public Task<IReadOnlyList<FieldBoss>> FindFieldBossesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Record<FieldBoss, int>("fieldBosses", ids);
     }
 }

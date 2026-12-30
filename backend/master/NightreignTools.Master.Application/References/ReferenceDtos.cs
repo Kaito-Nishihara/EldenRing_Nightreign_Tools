@@ -15,6 +15,7 @@ namespace NightreignTools.Master.Application.References;
 /// <param name="NightBossIds">夜ボスの識別子。</param>
 /// <param name="BasePointIds">拠点候補地の識別子。</param>
 /// <param name="FacilityTypeIds">施設の種類の識別子。</param>
+/// <param name="FieldBossIds">フィールドボスの識別子。</param>
 public sealed record ResolveReferencesRequest(
     [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "bossIds は 100 件までです")]
     IReadOnlyList<string>? BossIds = null,
@@ -31,7 +32,9 @@ public sealed record ResolveReferencesRequest(
     [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "basePointIds は 100 件までです")]
     IReadOnlyList<int>? BasePointIds = null,
     [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "facilityTypeIds は 100 件までです")]
-    IReadOnlyList<string>? FacilityTypeIds = null)
+    IReadOnlyList<string>? FacilityTypeIds = null,
+    [property: MaxLength(ResolveReferencesRequest.MaxIds, ErrorMessage = "fieldBossIds は 100 件までです")]
+    IReadOnlyList<int>? FieldBossIds = null)
 {
     public const int MaxIds = 100;
 }
@@ -48,6 +51,7 @@ public sealed record ResolveReferencesRequest(
 /// <param name="NightBosses">見つかった夜ボス。</param>
 /// <param name="BasePoints">見つかった拠点候補地。</param>
 /// <param name="FacilityTypes">見つかった施設の種類。</param>
+/// <param name="FieldBosses">見つかったフィールドボス。</param>
 public sealed record ResolvedReferences(
     IReadOnlyList<ResolvedBoss> Bosses,
     IReadOnlyList<ResolvedJihen> Jihen,
@@ -56,7 +60,8 @@ public sealed record ResolvedReferences(
     IReadOnlyList<ResolvedPoint> SecondShrinkPoints,
     IReadOnlyList<ResolvedNightBoss> NightBosses,
     IReadOnlyList<ResolvedBasePoint> BasePoints,
-    IReadOnlyList<ResolvedFacilityType> FacilityTypes);
+    IReadOnlyList<ResolvedFacilityType> FacilityTypes,
+    IReadOnlyList<ResolvedFieldBoss> FieldBosses);
 
 public sealed record ResolvedBoss(string Id, string NameJa);
 
@@ -114,3 +119,13 @@ public sealed record ResolvedBasePoint(int Id, string MapId, string Kind, string
 /// <param name="BaseKind">出る拠点候補地の種類。major か minor。</param>
 /// <param name="HasAttribute">属性を持つ施設か。</param>
 public sealed record ResolvedFacilityType(string Id, string NameJa, string BaseKind, bool HasAttribute);
+
+/// <summary>
+/// フィールドボス。
+/// 非表示の行も返す。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="Tier">分類。normal(通常)か dreadful(恐るべき強敵)。</param>
+/// <param name="IsHidden">非表示か。</param>
+public sealed record ResolvedFieldBoss(int Id, string NameJa, string Tier, bool IsHidden);

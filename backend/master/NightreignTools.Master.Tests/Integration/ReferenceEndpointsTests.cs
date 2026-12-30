@@ -67,6 +67,27 @@ public class ReferenceEndpointsTests(MasterServiceFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task AC_ADM_46_フィールドボスはない識別子を抜いて分類と非表示つきで返る()
+    {
+        factory.CreateClient();
+        await TestDatabase.QueryAsync("UPDATE game.field_bosses SET hidden_at = now() WHERE id = 13 RETURNING id");
+        try
+        {
+            var body = await ResolveAsync(new { fieldBossIds = new[] { 12, 13, 99999 } });
+
+            var bosses = body.GetProperty("fieldBosses").EnumerateArray().ToList();
+            Assert.Equal([12, 13], bosses.Select(b => b.GetProperty("id").GetInt32()));
+            Assert.Equal("dreadful", bosses[0].GetProperty("tier").GetString());
+            Assert.False(bosses[0].GetProperty("isHidden").GetBoolean());
+            Assert.True(bosses[1].GetProperty("isHidden").GetBoolean());
+        }
+        finally
+        {
+            await TestDatabase.QueryAsync("UPDATE game.field_bosses SET hidden_at = NULL WHERE id = 13 RETURNING id");
+        }
+    }
+
+    [Fact]
     public async Task 夜の王と地変と開始地点と第二収縮地点と夜ボスを1回で引ける()
     {
         var body = await ResolveAsync(new

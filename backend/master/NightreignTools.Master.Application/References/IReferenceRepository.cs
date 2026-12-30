@@ -23,4 +23,6 @@ public interface IReferenceRepository
     Task<IReadOnlyList<BasePoint>> FindBasePointsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<FacilityType>> FindFacilityTypesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FieldBoss>> FindFieldBossesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
 }

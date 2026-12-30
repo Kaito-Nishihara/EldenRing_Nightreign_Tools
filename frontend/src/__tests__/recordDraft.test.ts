@@ -95,7 +95,24 @@ describe("lib/recordDraft の保存の条件(プレイ記録 3.5)", () => {
         { day: 1, phase: 2, zoneId: null, secondShrinkPointId: 7 },
       ],
       bases: [],
+      fieldBosses: [],
     });
+  });
+
+  it("AC-REC-52: 強敵のフィールドボスは拠点候補地の識別子の順に fieldBosses で送る", () => {
+    const draft: RecordDraft = {
+      ...withConditions(),
+      slots: { ...emptyDraft().slots, "1-1": 4 },
+      fieldBosses: [
+        { basePointId: 31, fieldBossId: 12 },
+        { basePointId: 30, fieldBossId: 12 },
+      ],
+    };
+
+    expect(toRequest(draft)?.fieldBosses).toEqual([
+      { basePointId: 30, fieldBossId: 12 },
+      { basePointId: 31, fieldBossId: 12 },
+    ]);
   });
 
   it("AC-REC-36: 拠点の施設は拠点候補地の識別子の順に bases で送る", () => {
@@ -114,7 +131,7 @@ describe("lib/recordDraft の保存の条件(プレイ記録 3.5)", () => {
     ]);
   });
 
-  it("AC-REC-13: 保存の後は条件を残し、スロットと夜ボスと備考を空にする", () => {
+  it("AC-REC-13、AC-REC-52: 保存の後は条件を残し、スロットと夜ボスと備考と拠点の施設と強敵を空にする", () => {
     const draft: RecordDraft = {
       ...withConditions(),
       jihenId: "crater",
@@ -122,6 +139,7 @@ describe("lib/recordDraft の保存の条件(プレイ記録 3.5)", () => {
       note: "メモ",
       slots: { "1-1": 4, "1-2": 7, "2-1": 1, "2-2": 2 },
       bases: [{ basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" }],
+      fieldBosses: [{ basePointId: 30, fieldBossId: 12 }],
     };
 
     expect(clearAfterSave(draft)).toEqual({ ...emptyDraft(), bossId: "gladius", jihenId: "crater", spawnPointId: 1 });
@@ -129,22 +147,52 @@ describe("lib/recordDraft の保存の条件(プレイ記録 3.5)", () => {
 });
 
 describe("lib/recordDraft の下書き(プレイ記録 3.6)", () => {
-  it("版 3 の下書きは、拠点の施設を含めてそのまま読める", () => {
+  it("AC-REC-53: 版 4 の下書きは、拠点の施設と強敵を含めてそのまま読める", () => {
     const draft: RecordDraft = {
       ...withConditions(),
       slots: { ...emptyDraft().slots, "1-2": 7 },
       bases: [{ basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" }],
+      fieldBosses: [{ basePointId: 30, fieldBossId: 12 }],
     };
 
     expect(parseDraft(JSON.stringify(draft))).toEqual(draft);
   });
 
-  it("AC-REC-38: 版 2 の下書きは、スロットを戻し、拠点の施設を空にして読む", () => {
+  it("AC-REC-54: 版 3 の下書きは、スロットと拠点の施設を戻し、強敵を空にして読む", () => {
+    // 版 3 の下書きは fieldBosses を持たない
+    const bases = [{ basePointId: 7, facilityTypeId: "small_fort", attribute: "fire" as const }];
+    const old: Record<string, unknown> = { ...withConditions(), slots: { ...emptyDraft().slots, "1-2": 7 }, bases, version: 3 };
+    delete old.fieldBosses;
+
+    expect(parseDraft(JSON.stringify(old))).toEqual({
+      ...withConditions(),
+      slots: { ...emptyDraft().slots, "1-2": 7 },
+      bases,
+      fieldBosses: [],
+    });
+  });
+
+  it("強敵の読めない行と、同じ拠点候補地の 2 つ目からの行は捨てる", () => {
+    const raw = JSON.stringify({
+      ...emptyDraft(),
+      fieldBosses: [{ basePointId: 30, fieldBossId: 12 }, { basePointId: 30, fieldBossId: 1 }, { basePointId: 31, fieldBossId: "1" }, null],
+    });
+
+    expect(parseDraft(raw)?.fieldBosses).toEqual([{ basePointId: 30, fieldBossId: 12 }]);
+  });
+
+  it("AC-REC-38: 版 2 の下書きは、スロットを戻し、拠点の施設と強敵を空にして読む", () => {
     // 版 2 の下書きは bases を持たない
     const old: Record<string, unknown> = { ...withConditions(), slots: { ...emptyDraft().slots, "1-2": 7 }, version: 2 };
     delete old.bases;
+    delete old.fieldBosses;
 
-    expect(parseDraft(JSON.stringify(old))).toEqual({ ...withConditions(), slots: { ...emptyDraft().slots, "1-2": 7 }, bases: [] });
+    expect(parseDraft(JSON.stringify(old))).toEqual({
+      ...withConditions(),
+      slots: { ...emptyDraft().slots, "1-2": 7 },
+      bases: [],
+      fieldBosses: [],
+    });
   });
 
   it("拠点の施設の読めない行と、同じ拠点候補地の 2 つ目からの行は捨て、知らない属性は属性なしとして読む", () => {

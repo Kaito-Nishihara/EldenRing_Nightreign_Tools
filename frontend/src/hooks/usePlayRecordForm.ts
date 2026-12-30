@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPlayRecord } from "@/lib/api";
 import { ApiError } from "@/lib/apiError";
 import { putBase } from "@/lib/recordBases";
+import { putFieldBoss } from "@/lib/recordFieldBosses";
 import {
   DRAFT_STORAGE_KEY,
   clearAfterSave,
@@ -55,7 +56,9 @@ export function usePlayRecordForm() {
     if (stored !== null) {
       setDraft(stored);
       setActiveSlot(firstEmptySlot(stored));
-      setRestored(filledCount(stored) > 0 || stored.note.length > 0 || stored.bases.length > 0);
+      setRestored(
+        filledCount(stored) > 0 || stored.note.length > 0 || stored.bases.length > 0 || stored.fieldBosses.length > 0
+      );
     } else if (raw !== null) {
       removeStorage();
     }
@@ -118,6 +121,22 @@ export function usePlayRecordForm() {
   /** 拠点の施設をすべて外す。地変を変えて出す拠点候補地が変わったときに使う(AC-REC-39) */
   const clearBases = useCallback(() => update((d) => (d.bases.length === 0 ? d : { ...d, bases: [] })), [update]);
 
+  /**
+   * 強敵の拠点候補地のフィールドボスを入れ直す(プレイ記録 3.8)。
+   * null(「選ばない」)を渡すと、その場所の入力を外す。
+   */
+  const setFieldBoss = useCallback(
+    (basePointId: number, fieldBossId: number | null) =>
+      update((d) => ({ ...d, fieldBosses: putFieldBoss(d.fieldBosses, basePointId, fieldBossId) })),
+    [update]
+  );
+
+  /** 強敵のフィールドボスをすべて外す。地変を変えて出す拠点候補地が変わったときに使う(プレイ記録 3.8) */
+  const clearFieldBosses = useCallback(
+    () => update((d) => (d.fieldBosses.length === 0 ? d : { ...d, fieldBosses: [] })),
+    [update]
+  );
+
   /** スロットを空にして選び直す */
   const clearSlot = useCallback(
     (slot: Slot) => {
@@ -127,7 +146,7 @@ export function usePlayRecordForm() {
     [update]
   );
 
-  /** 「やり直す」。条件は残し、スロットと夜ボスと備考と拠点の施設を空にする(プレイ記録 3.5) */
+  /** 「やり直す」。条件は残し、スロットと夜ボスと備考と拠点の施設と強敵を空にする(プレイ記録 3.5) */
   const reset = useCallback(() => {
     update(clearAfterSave);
     setActiveSlot({ day: 1, phase: 1 });
@@ -179,6 +198,8 @@ export function usePlayRecordForm() {
     fillActiveSlot,
     setBase,
     clearBases,
+    setFieldBoss,
+    clearFieldBosses,
     clearSlot,
     reset,
     submit,

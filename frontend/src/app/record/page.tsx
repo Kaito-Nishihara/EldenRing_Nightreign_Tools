@@ -21,7 +21,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/StatusViews";
 import { useMasterData } from "@/hooks/useMasterData";
 import { usePlayRecordForm } from "@/hooks/usePlayRecordForm";
 import { useRecordTargets } from "@/hooks/useRecordTargets";
-import { BASES_CLEARED_MESSAGE, useClearBasesOnMapChange, useRecordBases } from "@/hooks/useRecordBases";
+import { useClearOnMapChange, useRecordBases } from "@/hooks/useRecordBases";
 import { basePointLabel, countBases } from "@/lib/recordBases";
 import { getMapImagePath } from "@/lib/mapImage";
 import { firstEmptySlotOfDay, type Day } from "@/lib/recordDraft";
@@ -59,7 +59,12 @@ function RecordPage() {
   const [selectedBaseId, setSelectedBaseId] = useState<number | null>(null);
 
   const bases = useRecordBases(draft.jihenId);
-  const basesCleared = useClearBasesOnMapChange(bases.mapId, draft.bases.length > 0, form.clearBases);
+  const mapCleared = useClearOnMapChange(bases.mapId, {
+    hasBases: draft.bases.length > 0,
+    hasFieldBosses: draft.fieldBosses.length > 0,
+    clearBases: form.clearBases,
+    clearFieldBosses: form.clearFieldBosses,
+  });
   const selectedBase = bases.basePoints.find((point) => point.id === selectedBaseId) ?? null;
   const baseTabLabel = `拠点 ${countBases(draft.bases, bases.basePoints)} / ${bases.basePoints.length}`;
 
@@ -267,7 +272,7 @@ function RecordPage() {
       </aside>
 
       {form.restored && <Toast message="前回の入力を戻しました" onDismiss={form.dismissRestored} />}
-      {basesCleared.cleared && <Toast message={BASES_CLEARED_MESSAGE} onDismiss={basesCleared.dismissCleared} />}
+      {mapCleared.message !== null && <Toast message={mapCleared.message} onDismiss={mapCleared.dismiss} />}
       {form.save.kind === "saved" && (
         <Toast
           message="記録を保存しました"

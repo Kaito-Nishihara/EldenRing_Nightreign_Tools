@@ -120,6 +120,62 @@ describe("usePlayRecordForm の拠点の施設(プレイ記録 3.7)", () => {
   });
 });
 
+describe("usePlayRecordForm の強敵(プレイ記録 3.8)", () => {
+  it("強敵のフィールドボスを入れ直し、null で外す。同じボスを違う場所に入れてもよい", () => {
+    const { result } = renderHook(() => usePlayRecordForm());
+
+    act(() => result.current.setFieldBoss(30, 12));
+    act(() => result.current.setFieldBoss(31, 12));
+    act(() => result.current.setFieldBoss(30, 1));
+    expect(result.current.draft.fieldBosses).toEqual([
+      { basePointId: 31, fieldBossId: 12 },
+      { basePointId: 30, fieldBossId: 1 },
+    ]);
+
+    act(() => result.current.setFieldBoss(31, null));
+    expect(result.current.draft.fieldBosses).toEqual([{ basePointId: 30, fieldBossId: 1 }]);
+  });
+
+  it("AC-REC-53: 強敵を 1 つ入れて 1 秒たつと下書きに残り、開き直すと戻る", () => {
+    const first = renderHook(() => usePlayRecordForm());
+    act(() => first.result.current.setFieldBoss(30, 12));
+    act(() => vi.advanceTimersByTime(DRAFT_SAVE_DELAY_MS));
+    first.unmount();
+
+    const second = renderHook(() => usePlayRecordForm());
+
+    expect(second.result.current.draft.fieldBosses).toEqual([{ basePointId: 30, fieldBossId: 12 }]);
+    expect(second.result.current.restored).toBe(true);
+  });
+
+  it("AC-REC-52: 強敵を 1 つ入れて保存すると、送る fieldBosses に 1 件入り、保存の後に強敵が空になる", async () => {
+    createPlayRecord.mockResolvedValue({ id: 1, createdAt: "2026-10-18T00:00:00Z" });
+    const { result } = renderHook(() => usePlayRecordForm());
+    fillMinimum(result);
+    act(() => result.current.setFieldBoss(30, 12));
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(createPlayRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ fieldBosses: [{ basePointId: 30, fieldBossId: 12 }] })
+    );
+    expect(result.current.draft.fieldBosses).toEqual([]);
+  });
+
+  it("「やり直す」と clearFieldBosses で強敵が空になる", () => {
+    const { result } = renderHook(() => usePlayRecordForm());
+    act(() => result.current.setFieldBoss(30, 12));
+    act(() => result.current.clearFieldBosses());
+    expect(result.current.draft.fieldBosses).toEqual([]);
+
+    act(() => result.current.setFieldBoss(30, 12));
+    act(() => result.current.reset());
+    expect(result.current.draft.fieldBosses).toEqual([]);
+  });
+});
+
 describe("usePlayRecordForm の保存(プレイ記録 3.5)", () => {
   it("AC-REC-13: 保存に成功すると、スロットと備考が空になり、条件は残り、下書きが消える", async () => {
     createPlayRecord.mockResolvedValue({ id: 42, createdAt: "2026-10-18T00:00:00Z" });

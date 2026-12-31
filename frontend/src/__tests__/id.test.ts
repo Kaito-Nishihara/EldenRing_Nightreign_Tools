@@ -21,3 +21,6 @@ describe("createId", () => {
     expect(new Set(ids).size).toBe(50);
   });
 });
+
+// 型検査が落ちるかを確かめるための一時的な誤り(すぐ消す)
+export const probe: number = "x";

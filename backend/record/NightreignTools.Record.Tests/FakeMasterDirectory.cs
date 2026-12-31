@@ -7,8 +7,9 @@ namespace NightreignTools.Record.Tests;
 /// master-service の偽物(サービスの共通構成 5.9)。単体のテストと、API のテストで共有する。
 /// 夜の王 gladius、地変 crater、開始地点 1 から 3(3 には記録を保存しない)、収縮候補地 4 と 7、第二収縮地点 4、
 /// 1 日目の夜ボス 3、2 日目の夜ボス 5 を持つ。
-/// 拠点候補地は、通常のマップの大拠点 7、小拠点 17、強敵 30 と、腐れ森(rotted_forest)の大拠点 40、火口(crater)の大拠点 41 を持つ。
+/// 拠点候補地は、通常のマップの大拠点 7、小拠点 17、強敵 30 と 31 と、腐れ森(rotted_forest)の大拠点 40 と強敵 42、火口(crater)の大拠点 41 を持つ。
 /// 施設の種類は small_fort(大拠点、属性あり)と church(小拠点、属性なし)を持つ。
+/// フィールドボスは、通常の 1 と、恐るべき強敵の 12 と 13 を持つ。
 /// 問い合わせられた識別子のうち、持つものだけを返す。
 /// </summary>
 internal sealed class FakeMasterDirectory : IMasterDirectory
@@ -30,13 +31,27 @@ internal sealed class FakeMasterDirectory : IMasterDirectory
     /// </summary>
     public HashSet<int> HiddenBasePointIds { get; } = [];
 
+    /// <summary>
+    /// 非表示にしたフィールドボス。
+    /// </summary>
+    public HashSet<int> HiddenFieldBossIds { get; } = [];
+
+    private static readonly Dictionary<int, string> FieldBosses = new()
+    {
+        [1] = "normal",
+        [12] = "dreadful",
+        [13] = "dreadful",
+    };
+
     private static readonly Dictionary<int, (string MapId, string Kind)> BasePoints = new()
     {
         [7] = ("normal", "major"),
         [17] = ("normal", "minor"),
         [30] = ("normal", "field_boss"),
+        [31] = ("normal", "field_boss"),
         [40] = ("rotted_forest", "major"),
         [41] = ("crater", "major"),
+        [42] = ("rotted_forest", "field_boss"),
     };
 
     private static readonly MasterFacilityType[] FacilityTypes =
@@ -68,6 +83,8 @@ internal sealed class FakeMasterDirectory : IMasterDirectory
             query.NightBossIds.Where(id => id is 3 or 5).Select(id => new MasterNightBoss(id, $"夜ボス{id}", id == 3 ? 1 : 2)).ToList(),
             query.BasePointIds.Where(BasePoints.ContainsKey)
                 .Select(id => new MasterBasePoint(id, BasePoints[id].MapId, BasePoints[id].Kind, null, HiddenBasePointIds.Contains(id))).ToList(),
-            FacilityTypes.Where(f => query.FacilityTypeIds.Contains(f.Id)).ToList()));
+            FacilityTypes.Where(f => query.FacilityTypeIds.Contains(f.Id)).ToList(),
+            query.FieldBossIds.Where(FieldBosses.ContainsKey)
+                .Select(id => new MasterFieldBoss(id, $"フィールドボス{id}", FieldBosses[id], HiddenFieldBossIds.Contains(id))).ToList()));
     }
 }

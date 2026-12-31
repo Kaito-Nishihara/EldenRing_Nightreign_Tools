@@ -4,7 +4,7 @@
 手で直さない。説明を変えるときは、Domain のエンティティの `<summary>` を直して作り直す([データベースの共通仕様](../design/common-database.md) 5.8)。
 
 - **データベース**: `nightreign_record`
-- **テーブル**: 3
+- **テーブル**: 4
 
 ## game.base_entries
 
@@ -38,6 +38,34 @@
 | 名前 | 式 |
 |---|---|
 | `ck_base_entries_attribute` | `attribute IS NULL OR attribute IN ('fire', 'magic', 'holy', 'lightning', 'frost', 'poison', 'scarlet_rot', 'bleed', 'sleep', 'madness', 'death')` |
+
+## game.field_boss_entries
+
+1 つの記録の中の、強敵の拠点候補地ごとの実際に出たフィールドボス(プレイ記録 5 章、決定の記録 0023)。フィールドボスを入れなかった強敵の行は作らない。拠点候補地とフィールドボスは master-service が持つので、識別子だけを持つ。
+
+| 列 | 型 | NULL | 既定値 | 説明 |
+|---|---|---|---|---|
+| `id` | `integer` | 許さない | 自動の採番(identity) | 識別子。 |
+| `play_record_id` | `integer` | 許さない |  | このフィールドボスを持つ記録の識別子。 |
+| `base_point_id` | `integer` | 許さない |  | 強敵の拠点候補地の識別子。master-service の base_points の id で、種類が強敵のもの。 |
+| `field_boss_id` | `integer` | 許さない |  | フィールドボスの識別子。master-service の field_bosses の id。1 つの記録の違う場所に、同じフィールドボスが入ってもよい。 |
+| `created_at` | `timestamp with time zone` | 許さない | `now()` | 行を作った日時(UTC)。データベースの既定値で入る。 |
+
+主キー: `id`
+
+外部キー:
+
+| 列 | 参照先 | 親を消したとき |
+|---|---|---|
+| `play_record_id` | `game.play_records`(`id`) | 子も消す(CASCADE) |
+
+索引:
+
+| 名前 | 列 | 一意 |
+|---|---|---|
+| `ix_field_boss_entries_play_record_id_base_point_id` | `play_record_id`、`base_point_id` | 一意 |
+
+検査の制約: なし
 
 ## game.play_records
 

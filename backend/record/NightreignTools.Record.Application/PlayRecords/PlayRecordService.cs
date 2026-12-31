@@ -16,6 +16,8 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
     // master-service の拠点候補地の種類とマップの識別子(マスタの管理 5 章)。施設を記録できるのは大拠点と小拠点だけ
     private const string MajorKind = "major";
     private const string MinorKind = "minor";
+    // フィールドボスを記録できるのは強敵だけ
+    private const string FieldBossKind = "field_boss";
     private const string NormalMapId = "normal";
 
     public async Task<CreatePlayRecordResponse> CreateAsync(CreatePlayRecordRequest request, CancellationToken ct)
@@ -38,6 +40,12 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
                     b.BasePointId ?? throw new BusinessRuleException("bases[].basePointId は必須です"),
                     b.FacilityTypeId,
                     b.Attribute))
+                .ToList(),
+            (request.FieldBosses ?? [])
+                .Select(f => f ?? throw new BusinessRuleException("fieldBosses の要素は必須です"))
+                .Select(f => new FieldBossTarget(
+                    f.BasePointId ?? throw new BusinessRuleException("fieldBosses[].basePointId は必須です"),
+                    f.FieldBossId ?? throw new BusinessRuleException("fieldBosses[].fieldBossId は必須です")))
                 .ToList());
 
         var references = await masters.ResolveAsync(QueryFor(record), ct);
@@ -59,8 +67,10 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
         ZoneIds: record.Entries.Where(e => e.ZoneId is not null).Select(e => e.ZoneId!.Value).Distinct().ToList(),
         SecondShrinkPointIds: record.Entries.Where(e => e.SecondShrinkPointId is not null).Select(e => e.SecondShrinkPointId!.Value).Distinct().ToList(),
         NightBossIds: new[] { record.Day1NightBossId, record.Day2NightBossId }.OfType<int>().Distinct().ToList(),
-        BasePointIds: record.Bases.Select(b => b.BasePointId).ToList(),
-        FacilityTypeIds: record.Bases.Select(b => b.FacilityTypeId).Distinct().ToList());
+        // 施設と強敵の拠点候補地は重ならないが、誤って重ねて送られても 1 回だけ引く
+        BasePointIds: record.Bases.Select(b => b.BasePointId).Concat(record.FieldBosses.Select(f => f.BasePointId)).Distinct().ToList(),
+        FacilityTypeIds: record.Bases.Select(b => b.FacilityTypeId).Distinct().ToList(),
+        FieldBossIds: record.FieldBosses.Select(f => f.FieldBossId).Distinct().ToList());
 
     /// <summary>
     /// 参照する行があり、記録に使える状態かを確かめる。
@@ -98,6 +108,44 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
         {
             RequireBase(record.JihenId, entry, found);
         }
+
+        foreach (var entry in record.FieldBosses)
+        {
+            RequireFieldBoss(record.JihenId, entry, found);
+        }
+    }
+
+    /// <summary>
+    /// 強敵の拠点候補地とフィールドボスがあり、記録に使えること(プレイ記録 4 章)。
+    /// 拠点候補地、フィールドボスの順に確かめる。
+    /// </summary>
+    /// <param name="jihenId">記録の地変の識別子。null は地変なしで、通常のマップの拠点候補地だけを使える。</param>
+    /// <param name="entry">確かめるフィールドボス。</param>
+    /// <param name="found">master-service から引いた行。</param>
+    private static void RequireFieldBoss(string? jihenId, FieldBossEntry entry, MasterReferences found)
+    {
+        var basePoint = found.BasePoints.FirstOrDefault(p => p.Id == entry.BasePointId);
+        RequireUsable("basePointId", entry.BasePointId, basePoint?.IsHidden);
+        if (basePoint!.Kind != FieldBossKind)
+        {
+            throw new BusinessRuleException($"basePointId '{entry.BasePointId}' は強敵ではないため、フィールドボスを記録できません");
+        }
+
+        RequireOnRecordMap(jihenId, basePoint);
+        RequireUsable("fieldBossId", entry.FieldBossId, found.FieldBosses.FirstOrDefault(f => f.Id == entry.FieldBossId)?.IsHidden);
+    }
+
+    /// <summary>
+    /// 地変のマップの拠点候補地は、その地変の記録でだけ使える(決定の記録 0022)。
+    /// </summary>
+    /// <param name="jihenId">記録の地変の識別子。null は地変なし。</param>
+    /// <param name="basePoint">確かめる拠点候補地。</param>
+    private static void RequireOnRecordMap(string? jihenId, MasterBasePoint basePoint)
+    {
+        if (basePoint.MapId != NormalMapId && basePoint.MapId != jihenId)
+        {
+            throw new BusinessRuleException($"basePointId '{basePoint.Id}' は、この記録のマップの拠点候補地ではありません");
+        }
     }
 
     /// <summary>
@@ -116,11 +164,7 @@ internal sealed class PlayRecordService(IMasterDirectory masters, IPlayRecordRep
             throw new BusinessRuleException($"basePointId '{entry.BasePointId}' は大拠点か小拠点ではないため、施設を記録できません");
         }
 
-        // 地変のマップの拠点候補地は、その地変の記録でだけ使える(決定の記録 0022)
-        if (basePoint.MapId != NormalMapId && basePoint.MapId != jihenId)
-        {
-            throw new BusinessRuleException($"basePointId '{entry.BasePointId}' は、この記録のマップの拠点候補地ではありません");
-        }
+        RequireOnRecordMap(jihenId, basePoint);
 
         var facilityType = found.FacilityTypes.FirstOrDefault(f => f.Id == entry.FacilityTypeId);
         RequireFound("facilityTypeId", entry.FacilityTypeId, facilityType is not null);

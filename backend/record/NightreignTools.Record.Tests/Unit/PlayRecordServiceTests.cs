@@ -52,6 +52,7 @@ public class PlayRecordServiceTests
         Assert.Equal([3], query.NightBossIds);
         Assert.Empty(query.BasePointIds);
         Assert.Empty(query.FacilityTypeIds);
+        Assert.Empty(query.FieldBossIds);
     }
 
     [Fact]
@@ -69,6 +70,23 @@ public class PlayRecordServiceTests
         Assert.Equal([7, 17, 41], query.BasePointIds);
         Assert.Equal(["small_fort", "church"], query.FacilityTypeIds);
         Assert.Equal(3, Assert.Single(_repository.Saved).Bases.Count);
+    }
+
+    [Fact]
+    public async Task 強敵の拠点候補地とフィールドボスも同じ1回の問い合わせで送る()
+    {
+        var request = Request() with
+        {
+            Bases = [new BaseEntryRequest(7, "small_fort", null)],
+            FieldBosses = [new FieldBossEntryRequest(31, 12), new FieldBossEntryRequest(30, 12)],
+        };
+
+        await CreateService().CreateAsync(request, CancellationToken.None);
+
+        var query = Assert.Single(_masters.Queries);
+        Assert.Equal([7, 30, 31], query.BasePointIds);
+        Assert.Equal([12], query.FieldBossIds);
+        Assert.Equal(2, Assert.Single(_repository.Saved).FieldBosses.Count);
     }
 
     [Fact]

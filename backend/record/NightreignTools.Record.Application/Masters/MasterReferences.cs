@@ -15,6 +15,7 @@ namespace NightreignTools.Record.Application.Masters;
 /// <param name="NightBossIds">夜ボスの識別子。</param>
 /// <param name="BasePointIds">拠点候補地の識別子。</param>
 /// <param name="FacilityTypeIds">施設の種類の識別子。</param>
+/// <param name="FieldBossIds">フィールドボスの識別子。</param>
 public sealed record MasterReferenceQuery(
     IReadOnlyCollection<string> BossIds,
     IReadOnlyCollection<string> JihenIds,
@@ -23,7 +24,8 @@ public sealed record MasterReferenceQuery(
     IReadOnlyCollection<int> SecondShrinkPointIds,
     IReadOnlyCollection<int> NightBossIds,
     IReadOnlyCollection<int> BasePointIds,
-    IReadOnlyCollection<string> FacilityTypeIds);
+    IReadOnlyCollection<string> FacilityTypeIds,
+    IReadOnlyCollection<int> FieldBossIds);
 
 /// <summary>
 /// 見つかった行だけを持つ。
@@ -38,6 +40,7 @@ public sealed record MasterReferenceQuery(
 /// <param name="NightBosses">見つかった夜ボス。</param>
 /// <param name="BasePoints">見つかった拠点候補地。</param>
 /// <param name="FacilityTypes">見つかった施設の種類。</param>
+/// <param name="FieldBosses">見つかったフィールドボス。</param>
 public sealed record MasterReferences(
     IReadOnlyList<MasterBoss> Bosses,
     IReadOnlyList<MasterJihen> Jihen,
@@ -46,7 +49,8 @@ public sealed record MasterReferences(
     IReadOnlyList<MasterPoint> SecondShrinkPoints,
     IReadOnlyList<MasterNightBoss> NightBosses,
     IReadOnlyList<MasterBasePoint> BasePoints,
-    IReadOnlyList<MasterFacilityType> FacilityTypes);
+    IReadOnlyList<MasterFacilityType> FacilityTypes,
+    IReadOnlyList<MasterFieldBoss> FieldBosses);
 
 public sealed record MasterBoss(string Id, string NameJa);
 
@@ -100,3 +104,12 @@ public sealed record MasterBasePoint(int Id, string MapId, string Kind, string? 
 /// <param name="BaseKind">どの拠点候補地に出る施設か。major か minor。</param>
 /// <param name="HasAttribute">属性を持つ施設か。</param>
 public sealed record MasterFacilityType(string Id, string NameJa, string BaseKind, bool HasAttribute);
+
+/// <summary>
+/// フィールドボス。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="Tier">分類。normal か dreadful。</param>
+/// <param name="IsHidden">非表示か。非表示の行は新しい記録に使えない。</param>
+public sealed record MasterFieldBoss(int Id, string NameJa, string Tier, bool IsHidden);

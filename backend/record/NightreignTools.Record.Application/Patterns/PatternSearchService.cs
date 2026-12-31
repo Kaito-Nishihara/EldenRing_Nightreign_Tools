@@ -30,7 +30,8 @@ internal sealed class PatternSearchService(IPatternRecordReader reader, IMasterD
             SecondShrinkPointIds: shrinks.Where(s => s.SecondShrinkPointId is not null).Select(s => s.SecondShrinkPointId!.Value).Distinct().ToList(),
             NightBossIds: [],
             BasePointIds: [],
-            FacilityTypeIds: []), ct);
+            FacilityTypeIds: [],
+            FieldBossIds: []), ct);
 
         EnsureConditions(bossId, spawnPointId, jihenId, found);
 

@@ -4,7 +4,7 @@ using NightreignTools.Record.Domain.Entities;
 
 namespace NightreignTools.Record.Infrastructure.Persistence.Configurations;
 
-// プレイ記録と収縮先と拠点候補地の施設(プレイ記録 5 章)。
+// プレイ記録と収縮先と拠点候補地の施設と強敵のフィールドボス(プレイ記録 5 章)。
 // マスタの識別子の列は nightreign_master の行を指すだけで、外部キーを持たない(決定の記録 0012)
 
 internal sealed class PlayRecordConfiguration : IEntityTypeConfiguration<PlayRecord>
@@ -32,6 +32,12 @@ internal sealed class PlayRecordConfiguration : IEntityTypeConfiguration<PlayRec
             .HasForeignKey(b => b.PlayRecordId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(r => r.Bases).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(r => r.FieldBosses)
+            .WithOne()
+            .HasForeignKey(f => f.PlayRecordId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(r => r.FieldBosses).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -65,5 +71,14 @@ internal sealed class BaseEntryConfiguration : IEntityTypeConfiguration<BaseEntr
         builder.Property(b => b.FacilityTypeId).HasMaxLength(BaseEntry.FacilityTypeIdMaxLength);
         builder.Property(b => b.Attribute).HasMaxLength(BaseEntry.AttributeMaxLength);
         builder.HasIndex(b => new { b.PlayRecordId, b.BasePointId }).IsUnique();
+    }
+}
+
+internal sealed class FieldBossEntryConfiguration : IEntityTypeConfiguration<FieldBossEntry>
+{
+    public void Configure(EntityTypeBuilder<FieldBossEntry> builder)
+    {
+        builder.ToTable("field_boss_entries");
+        builder.HasIndex(f => new { f.PlayRecordId, f.BasePointId }).IsUnique();
     }
 }

@@ -132,6 +132,10 @@ jobs:
         if: steps.changes.outputs.frontend == 'true' || github.event_name == 'push'
         run: npm install
 
+      - name: Type check
+        if: steps.changes.outputs.frontend == 'true' || github.event_name == 'push'
+        run: npx tsc --noEmit
+
       - name: Lint
         if: steps.changes.outputs.frontend == 'true' || github.event_name == 'push'
         run: npm run lint

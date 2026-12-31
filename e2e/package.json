@@ -1,0 +1,15 @@
+{
+  "name": "nightreign-tools-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "起動した一式に対して、ブラウザで画面を確かめるテスト(実行環境の共通仕様 5.1)",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^22",
+    "typescript": "^5"
+  }
+}

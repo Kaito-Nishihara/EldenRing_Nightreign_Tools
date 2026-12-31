@@ -65,6 +65,7 @@ docker compose run --rm frontend-dev npm run test
 Docker が起動していないときは、確かめられないことを利用者に伝え、起動を頼む。
 
 画面を変えたときは、Playwright でその画面を開き、スクリーンショットを見て確かめる。
+一式を起動した後に `docker compose run --rm e2e` で、画面のテスト(`e2e/`)も走らせる。
 型検査とテストが通っても、表示が崩れていることがある。
 
 ## 座標と日時

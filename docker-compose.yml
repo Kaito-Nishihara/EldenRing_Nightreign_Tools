@@ -159,7 +159,27 @@ services:
       - cmp -s package-lock.json node_modules/.installed-lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.installed-lock; }; exec "$$@"
       - --
 
+  # 起動した一式に対して、ブラウザで画面を確かめる(実行環境の共通仕様 5.1)。先に docker compose up --build で一式を起動しておく
+  #   docker compose run --rm e2e
+  e2e:
+    # 版は e2e/package.json の @playwright/test とそろえる。食い違うとブラウザが見つからない
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    profiles: ["tools"]
+    # 画面はブラウザから localhost:8080 の Gateway を呼ぶので、compose のネットワークの名前では API が届かない
+    network_mode: host
+    working_dir: /e2e
+    volumes:
+      - ./e2e:/e2e
+      - e2e_node_modules:/e2e/node_modules
+    entrypoint:
+      - sh
+      - -c
+      - cmp -s package-lock.json node_modules/.installed-lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.installed-lock; }; exec "$$@"
+      - --
+    command: ["npx", "playwright", "test"]
+
 volumes:
   postgres_data:
   nuget_packages:
   frontend_node_modules:
+  e2e_node_modules:

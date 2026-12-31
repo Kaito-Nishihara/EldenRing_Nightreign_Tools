@@ -20,11 +20,6 @@ public sealed class RelicEffectCategory
     public string NameJa { get; private set; } = "";
 
     /// <summary>
-    /// SQL の成果物を確かめるための一時的な列(後で消す)。
-    /// </summary>
-    public string? Probe { get; private set; }
-
-    /// <summary>
     /// 画面での並び順。
     /// 小さいほうが先(ビルドシミュレーター 3.2)。
     /// </summary>

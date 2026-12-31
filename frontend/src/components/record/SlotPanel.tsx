@@ -72,12 +72,14 @@ export default function SlotPanel({
                 const slot = { day, phase };
                 const name = targetName(slot);
                 const active = sameSlot(slot, activeSlot);
+                // 読み上げの名前に、見えている文言をそのまま含める(WCAG 2.5.3)。音声で操作する人が、見えている文言で押せるようにするため
+                const status = name ?? (active ? `マップで${phase === 1 ? "収縮候補地" : "第二収縮地点"}を押す` : "未入力");
                 return (
                   <button
                     key={phase}
                     type="button"
                     aria-pressed={active}
-                    aria-label={`${slotLabel(slot)}: ${name ?? "未入力"}`}
+                    aria-label={`${slotLabel(slot)}: ${status}`}
                     onClick={() => onSelectSlot(slot)}
                     className={`flex min-h-12 items-center gap-3 border px-3 text-left transition-colors duration-200 ease-out ${
                       active
@@ -87,7 +89,7 @@ export default function SlotPanel({
                   >
                     <span className="w-14 flex-none text-xs text-ash-soft">{PHASE_LABEL[phase]}</span>
                     <span className={`min-w-0 flex-1 truncate ${name ? "font-bold text-ash" : "text-sm text-ash-soft"}`}>
-                      {name ?? (active ? `マップで${phase === 1 ? "収縮候補地" : "第二収縮地点"}を押す` : "未入力")}
+                      {status}
                     </span>
                     {/* 色だけで入れたことを示さない(プレイ記録 3.2) */}
                     <span aria-hidden className="w-4 flex-none text-grace">

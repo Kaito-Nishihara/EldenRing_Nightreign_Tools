@@ -1,0 +1,2 @@
+# シェルのスクリプトは、Windows で取り出しても LF にする。CRLF だと bash が読めない(set -o pipefail などが誤りになる)
+*.sh text eol=lf

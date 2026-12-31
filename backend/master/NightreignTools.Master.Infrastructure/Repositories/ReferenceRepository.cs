@@ -36,4 +36,7 @@ internal sealed class ReferenceRepository(MasterDbContext db) : IReferenceReposi
 
     public async Task<IReadOnlyList<FacilityType>> FindFacilityTypesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken) =>
         await db.FacilityTypes.AsNoTracking().Where(f => ids.Contains(f.Id)).OrderBy(f => f.SortOrder).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<FieldBoss>> FindFieldBossesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) =>
+        await db.FieldBosses.AsNoTracking().Where(f => ids.Contains(f.Id)).OrderBy(f => f.Id).ToListAsync(cancellationToken);
 }

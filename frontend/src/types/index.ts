@@ -180,6 +180,14 @@ export interface CreatePlayRecordRequest {
   entries: CreatePlayRecordEntry[];
   /** 拠点候補地ごとの施設。空なら施設を記録しない */
   bases: CreatePlayRecordBase[];
+  /** 強敵の拠点候補地ごとのフィールドボス。空なら記録しない */
+  fieldBosses: CreatePlayRecordFieldBoss[];
+}
+
+/** 保存する強敵の拠点候補地のフィールドボス(決定の記録 0023) */
+export interface CreatePlayRecordFieldBoss {
+  basePointId: number;
+  fieldBossId: number;
 }
 
 /** 保存する拠点候補地の施設(決定の記録 0022) */

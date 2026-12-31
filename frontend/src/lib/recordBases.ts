@@ -89,7 +89,7 @@ export function putBase(
   return [...others, { basePointId, facilityTypeId: facility.id, attribute: facility.hasAttribute ? attribute : null }];
 }
 
-/** 出している拠点候補地のうち、施設を入れた数。タブの「拠点 3 / 27」の分子 */
-export function countBases(bases: readonly BaseInput[], points: readonly BasePoint[]): number {
+/** 出している拠点候補地のうち、入力のある数。タブの「拠点 3 / 27」と「強敵 2 / 10」の分子 */
+export function countBases(bases: readonly { basePointId: number }[], points: readonly BasePoint[]): number {
   return bases.filter((base) => points.some((point) => point.id === base.basePointId)).length;
 }

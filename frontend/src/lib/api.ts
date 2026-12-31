@@ -4,6 +4,7 @@ import type {
   BasePoint,
   Boss,
   FacilityType,
+  FieldBoss,
   Jihen,
   NightBoss,
   RelicEffect,
@@ -176,6 +177,14 @@ export async function getBasePoints(mapId: string = "normal"): Promise<BasePoint
   const response = await apiClient.get<BasePoint[]>("/api/v1/base-points", {
     params: { mapId },
   });
+  return response.data;
+}
+
+/**
+ * 表示中のフィールドボスを、識別子の順で取得する(決定の記録 0019)
+ */
+export async function getFieldBosses(): Promise<FieldBoss[]> {
+  const response = await apiClient.get<FieldBoss[]>("/api/v1/field-bosses");
   return response.data;
 }
 

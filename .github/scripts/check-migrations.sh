@@ -53,7 +53,8 @@ for service in "${services[@]}"; do
   added=$(git diff --name-only --diff-filter=A "$base_ref"...HEAD -- "$dir" | grep -v -e '\.Designer\.cs$' -e 'ModelSnapshot\.cs$' || true)
   [ -z "$added" ] && { echo "$service: 足したマイグレーションなし"; continue; }
   while read -r file; do
-    hits=$(grep -nE '\.(DropTable|DropColumn|RenameColumn|RenameTable)\(' "$file" || true)
+    # 適用で走る Up だけを見る。Down は足した列を消すので、DropColumn がいつも入る
+    hits=$(awk '/void Up\(/ { up = 1 } /void Down\(/ { up = 0 } up' "$file" | grep -nE '\.(DropTable|DropColumn|RenameColumn|RenameTable)\(' || true)
     if [ -n "$hits" ] && [ "$allow_breaking" != "true" ]; then
       echo "::error file=$file::表や列を消すか名前を変えています。互換の規則(6.3)に従って版を分け、PR に db-breaking の印を付けてください"
       echo "$hits"

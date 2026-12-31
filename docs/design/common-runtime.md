@@ -40,12 +40,17 @@
 | `db` | `postgres:16` | 5432 を外に出す | データベース。サービスごとのデータベースを持つ |
 | `backend-sdk` | `mcr.microsoft.com/dotnet/sdk:10.0` | なし | ビルド、テスト、`dotnet ef` を走らせる道具。`tools` のプロファイル |
 | `frontend-dev` | `node:20-alpine` | なし | 型検査、lint、テストを走らせる道具。`tools` のプロファイル |
+| `e2e` | `mcr.microsoft.com/playwright` | なし | 起動した一式に対して、ブラウザで画面のテスト(Playwright)を走らせる道具。`tools` のプロファイル |
 
 - 3 つのサービスは `db` の稼働の確認が通ってから起動する。`record-service` は、さらに `master-service` の稼働の確認(`/health`)を待つ。`gateway` は 3 つのサービスの稼働の確認を待つ。
 - 3 つのサービスの Dockerfile は、ビルドの文脈を `backend/` にする。共通の部品(`backend/shared/`)を使うためである。
 - `db` は、初めて起動したとき(ボリュームが空のとき)に `db/init/` の手順を走らせ、サービスごとのデータベースと利用者を作る(データベースの共通仕様 5.1)。
 - `backend-sdk` と `frontend-dev` は、ソースのディレクトリをコンテナに渡し、NuGet の置き場と `node_modules` を名前付きのボリュームに持つ。2 回目からの取得を速くし、ホストの `node_modules` と分けるためである。
 - `backend-sdk` は `db` の稼働の確認を待って起動し、テスト用のデータベースへの接続文字列(`ConnectionStrings__Test`)を受け取る。
+- `e2e` は `e2e/` のディレクトリをコンテナに渡し、`node_modules` を名前付きのボリュームに持つ。イメージの版と `@playwright/test` の版はそろえる。ブラウザの入ったイメージと、テストの道具の版が食い違うと動かないためである。
+- `e2e` はホストのネットワークで動かし、`http://localhost:3000` の画面を開く。画面はブラウザから `http://localhost:8080` の Gateway を呼ぶので、compose のネットワークの名前(`frontend`)で開くと、API が届かない。
+- `e2e` は一式を起動しない。先に `docker compose up --build` で一式を起動しておく。
+- `e2e` のテストで記録を保存するときは、備考に「e2e のテスト」と書く。記録は消さない決まりなので、手元のデータベースに残った記録を、テストのものだと見分けられるようにするためである。
 - `db` の 5432 番を外に出すのは、手元で中身を見るためである。公開する環境では出さない。
 
 ### 5.2 環境変数
@@ -82,6 +87,9 @@ docker compose run --rm frontend-dev npx tsc --noEmit
 docker compose run --rm frontend-dev npm run lint
 docker compose run --rm frontend-dev npm run test
 
+# 画面のテスト(Playwright)。先に一式を起動しておく
+docker compose run --rm e2e
+
 # データベースを作り直す(データが消える)
 docker compose down -v
 
@@ -115,6 +123,7 @@ docker compose -f docs-site/compose.yaml up -d
 | `AC-RT-03` | `docker compose run --rm backend-sdk dotnet test` が、ホストに .NET の SDK がなくても走る |
 | `AC-RT-04` | `docker compose run --rm frontend-dev npm run test` が、ホストに Node がなくても走る |
 | `AC-RT-05` | `.env.example` があり、5.2 の名前がすべて書かれていて、値が空である |
+| `AC-RT-06` | 一式を起動した後に `docker compose run --rm e2e` を実行すると、ホストに Node とブラウザがなくても、画面のテストが走る |
 
 ## 8. 未決事項
 

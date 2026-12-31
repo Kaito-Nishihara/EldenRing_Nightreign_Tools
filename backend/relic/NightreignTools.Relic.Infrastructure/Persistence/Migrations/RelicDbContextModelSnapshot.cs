@@ -1194,6 +1194,11 @@ namespace NightreignTools.Relic.Infrastructure.Persistence.Migrations
                         .HasColumnName("name_ja")
                         .HasComment("日本語の名前。");
 
+                    b.Property<string>("Probe")
+                        .HasColumnType("text")
+                        .HasColumnName("probe")
+                        .HasComment("SQL の成果物を確かめるための一時的な列(後で消す)。");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order")

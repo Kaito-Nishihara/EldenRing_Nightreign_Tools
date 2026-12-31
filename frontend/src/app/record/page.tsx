@@ -8,8 +8,9 @@ import ShrinkOverlay from "@/components/map/ShrinkOverlay";
 import SpawnPointMarkers from "@/components/map/SpawnPointMarkers";
 import ZoneOverlay from "@/components/map/ZoneOverlay";
 import SecondShrinkPointOverlay from "@/components/map/SecondShrinkPointOverlay";
-import BaseFacilityOverlay from "@/components/map/BaseFacilityOverlay";
+import RecordBasePointOverlay from "@/components/map/RecordBasePointOverlay";
 import BasePanel from "@/components/record/BasePanel";
+import FieldBossPanel from "@/components/record/FieldBossPanel";
 import Tabs from "@/components/ui/Tabs";
 import SlotPanel, { slotLabel } from "@/components/record/SlotPanel";
 import RecordExpeditionPanel from "@/components/record/RecordExpeditionPanel";
@@ -22,7 +23,8 @@ import { useMasterData } from "@/hooks/useMasterData";
 import { usePlayRecordForm } from "@/hooks/usePlayRecordForm";
 import { useRecordTargets } from "@/hooks/useRecordTargets";
 import { useClearOnMapChange, useRecordBases } from "@/hooks/useRecordBases";
-import { basePointLabel, countBases } from "@/lib/recordBases";
+import { basePointLabel, countBases, facilityLabel } from "@/lib/recordBases";
+import { fieldBossLabel, fieldBossPointLabel } from "@/lib/recordFieldBosses";
 import { getMapImagePath } from "@/lib/mapImage";
 import { firstEmptySlotOfDay, type Day } from "@/lib/recordDraft";
 import { recordMapView } from "@/lib/recordMap";
@@ -33,8 +35,8 @@ const DAY_OPTIONS = [
   { value: "2", label: "DAY II", display: true },
 ] as const;
 
-/** パネルのタブ(プレイ記録 3.7)。収縮先を入れる「収縮」と、拠点の施設を入れる「拠点」 */
-type PanelTab = "shrink" | "bases";
+/** パネルのタブ(プレイ記録 3.7、3.8)。収縮先を入れる「収縮」、拠点の施設を入れる「拠点」、強敵のボスを入れる「強敵」 */
+type PanelTab = "shrink" | "bases" | "fieldBosses";
 
 const SHRINK_OPTIONS = [
   { value: "show", label: "収縮を表示" },
@@ -46,6 +48,7 @@ const SHRINK_OPTIONS = [
  * 広い幅では左に入力の枠、右にマップを並べる。狭い幅ではマップを全面に出し、入力の枠は下から引き出す。
  * 第 1 次のスロットはマップの収縮候補地、第 2 次は第二収縮地点を押して入れる。
  * 「拠点」のタブでは、マップの拠点候補地を押して、出た施設の種類と属性を入れる(プレイ記録 3.7)。
+ * 「強敵」のタブでは、マップの強敵を押して、出たフィールドボスを入れる(プレイ記録 3.8)。
  */
 function RecordPage() {
   const masters = useMasterData();
@@ -57,6 +60,7 @@ function RecordPage() {
   const [showShrink, setShowShrink] = useState(true);
   const [tab, setTab] = useState<PanelTab>("shrink");
   const [selectedBaseId, setSelectedBaseId] = useState<number | null>(null);
+  const [selectedFieldBossPointId, setSelectedFieldBossPointId] = useState<number | null>(null);
 
   const bases = useRecordBases(draft.jihenId);
   const mapCleared = useClearOnMapChange(bases.mapId, {
@@ -67,6 +71,9 @@ function RecordPage() {
   });
   const selectedBase = bases.basePoints.find((point) => point.id === selectedBaseId) ?? null;
   const baseTabLabel = `拠点 ${countBases(draft.bases, bases.basePoints)} / ${bases.basePoints.length}`;
+  const selectedFieldBossPoint = bases.fieldBossPoints.find((point) => point.id === selectedFieldBossPointId) ?? null;
+  const fieldBossCount = countBases(draft.fieldBosses, bases.fieldBossPoints);
+  const fieldBossTabLabel = `強敵 ${fieldBossCount} / ${bases.fieldBossPoints.length}`;
 
   // 選んでいるスロットの日に合わせて、マップの日を切り替える(プレイ記録 3.3)
   useEffect(() => {
@@ -128,6 +135,7 @@ function RecordPage() {
         options={[
           { value: "shrink", label: "収縮" },
           { value: "bases", label: baseTabLabel },
+          { value: "fieldBosses", label: fieldBossTabLabel },
         ]}
         value={tab}
         onChange={setTab}
@@ -144,7 +152,7 @@ function RecordPage() {
             onFill={fillActiveSlot}
             onNightBossChange={form.setNightBossId}
           />
-        ) : (
+        ) : tab === "bases" ? (
           <BasePanel
             basePoints={bases.basePoints}
             bases={draft.bases}
@@ -152,6 +160,15 @@ function RecordPage() {
             filledCount={countBases(draft.bases, bases.basePoints)}
             selected={selectedBase}
             onChange={form.setBase}
+          />
+        ) : (
+          <FieldBossPanel
+            points={bases.fieldBossPoints}
+            entries={draft.fieldBosses}
+            fieldBosses={bases.fieldBosses}
+            filledCount={fieldBossCount}
+            selected={selectedFieldBossPoint}
+            onChange={form.setFieldBoss}
           />
         )}
       </Tabs>
@@ -190,7 +207,7 @@ function RecordPage() {
       <section aria-label="マップ" className="flex min-h-0 flex-1 flex-col md:order-2">
         <Panel ornate className="flex min-h-0 flex-1 flex-col !p-2 md:!p-4">
           {/* 日と収縮の円の切り替えは「収縮」のタブでだけ使う */}
-          <div className={`mb-2 flex flex-wrap items-center justify-between gap-2 ${tab === "bases" ? "hidden" : ""}`}>
+          <div className={`mb-2 flex flex-wrap items-center justify-between gap-2 ${tab === "shrink" ? "" : "hidden"}`}>
             <SegmentedControl
               ariaLabel="マップに出す日"
               options={DAY_OPTIONS}
@@ -228,20 +245,34 @@ function RecordPage() {
                 </>
               ) : (
                 <>
-                  {/* 「拠点」のタブでは、収縮候補地と第二収縮地点を押せない薄い印にする(プレイ記録 3.7) */}
+                  {/* 「拠点」と「強敵」のタブでは、収縮候補地と第二収縮地点を押せない薄い印にする(プレイ記録 3.7、3.8) */}
                   <ZoneOverlay zones={targets.shrinkZones} pickable={false} />
                   <SecondShrinkPointOverlay
                     points={targets.secondShrinkPoints.map((point) => ({ point, emphasis: "dim" as const }))}
                     selectedId={null}
                     activeId={null}
                   />
-                  <BaseFacilityOverlay
-                    basePoints={bases.basePoints}
-                    bases={draft.bases}
-                    facilityTypes={bases.facilityTypes}
-                    selectedId={selectedBase?.id ?? null}
-                    onSelect={(point) => setSelectedBaseId(point.id)}
-                  />
+                  {tab === "bases" ? (
+                    <RecordBasePointOverlay
+                      basePoints={bases.basePoints}
+                      labelFor={(point) => {
+                        const input = draft.bases.find((base) => base.basePointId === point.id);
+                        return input ? facilityLabel(input, bases.facilityTypes) : null;
+                      }}
+                      selectedId={selectedBase?.id ?? null}
+                      onSelect={(point) => setSelectedBaseId(point.id)}
+                    />
+                  ) : (
+                    <RecordBasePointOverlay
+                      basePoints={bases.fieldBossPoints}
+                      labelFor={(point) => {
+                        const entry = draft.fieldBosses.find((candidate) => candidate.basePointId === point.id);
+                        return entry ? fieldBossLabel(entry, bases.fieldBosses) : null;
+                      }}
+                      selectedId={selectedFieldBossPoint?.id ?? null}
+                      onSelect={(point) => setSelectedFieldBossPointId(point.id)}
+                    />
+                  )}
                 </>
               )}
               <SpawnPointMarkers
@@ -262,9 +293,13 @@ function RecordPage() {
               ? selectedBase
                 ? `${basePointLabel(selectedBase)}を入力中`
                 : baseTabLabel
-              : activeSlot
-                ? `${slotLabel(activeSlot)}を入力中`
-                : "記録の入力"
+              : tab === "fieldBosses"
+                ? selectedFieldBossPoint
+                  ? `${fieldBossPointLabel(selectedFieldBossPoint)}を入力中`
+                  : fieldBossTabLabel
+                : activeSlot
+                  ? `${slotLabel(activeSlot)}を入力中`
+                  : "記録の入力"
           }
         >
           <div className="flex flex-col gap-4 p-4 md:p-0">{controls}</div>

@@ -143,3 +143,23 @@ jobs:
       - name: Build
         if: steps.changes.outputs.frontend == 'true' || github.event_name == 'push'
         run: npm run build
+
+  # 秘密の値(CI/CD と AWS への配置 6.1)。PR で足したコミットに、鍵や合言葉が入っていないかを確かめる
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # PR のコミットを main と比べて挙げるため、履歴をすべて取る
+          fetch-depth: 0
+
+      # gitleaks の GitHub Action は組織のリポジトリで使用許諾が要るので、公式のイメージを直接走らせる。
+      # 見つけた値はログに出さない(--redact)
+      - name: Scan commits
+        env:
+          # PR では main から先のコミットだけを、main への push では push したコミットだけを見る
+          LOG_RANGE: ${{ github.event_name == 'pull_request' && format('origin/{0}..HEAD', github.base_ref) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.30.1 \
+            git /repo --no-banner --redact --log-opts="$LOG_RANGE"

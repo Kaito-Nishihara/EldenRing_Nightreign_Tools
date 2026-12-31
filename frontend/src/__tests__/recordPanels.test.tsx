@@ -45,7 +45,11 @@ describe("SlotPanel(プレイ記録 3.2)", () => {
     const filled = screen.getByRole("button", { name: "DAY I 第 1 次: 最北" });
     expect(filled.textContent).toContain("✓");
     expect(filled.getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByRole("button", { name: "DAY I 第 2 次: 未入力" }).getAttribute("aria-pressed")).toBe("true");
+    // 選んでいる空のスロットは、見えている案内の文言を読み上げの名前にも含める(AC-UI-07 の axe の検査)
+    const active = screen.getByRole("button", { name: "DAY I 第 2 次: マップで第二収縮地点を押す" });
+    expect(active.getAttribute("aria-pressed")).toBe("true");
+    expect(active.textContent).toContain("マップで第二収縮地点を押す");
+    expect(screen.getByRole("button", { name: "DAY II 第 1 次: 未入力" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByText("1 / 4")).toBeTruthy();
   });
 

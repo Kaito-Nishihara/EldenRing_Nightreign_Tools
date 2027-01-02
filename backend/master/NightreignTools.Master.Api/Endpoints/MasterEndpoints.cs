@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using NightreignTools.Master.Application.Masters;
 using NightreignTools.ServiceDefaults.ErrorHandling;
 
@@ -26,7 +27,7 @@ public static class MasterEndpoints
         api.MapGet("/second-shrink-points", (IMasterCatalogService service, CancellationToken ct) => service.GetSecondShrinkPointsAsync(ct))
             .WithName("GetSecondShrinkPoints").WithSummary("第二収縮地点の一覧。非表示の行を除く");
 
-        api.MapGet("/base-points", (string? mapId, IMasterCatalogService service, CancellationToken ct) => service.GetBasePointsAsync(mapId, ct))
+        api.MapGet("/base-points", ([Description("マップの識別子。normal か地変の識別子。省くと normal。")] string? mapId, IMasterCatalogService service, CancellationToken ct) => service.GetBasePointsAsync(mapId, ct))
             .WithName("GetBasePoints").WithSummary("マップごとの拠点候補地の一覧。mapId を省くと通常のマップ")
             .Produces<ErrorResponse>(StatusCodes.Status404NotFound);
 

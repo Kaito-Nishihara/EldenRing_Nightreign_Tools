@@ -53,6 +53,7 @@
 | [決定の記録 0022](decisions/0022-record-base-facilities.md) | 記録に、拠点候補地ごとの施設の種類と属性を持たせる |
 | [決定の記録 0023](decisions/0023-record-field-bosses.md) | 記録に、強敵の場所ごとに出たフィールドボスを持つ |
 | [決定の記録 0024](decisions/0024-api-doc-from-openapi.md) | API の仕様書を OpenAPI から作る |
+| [決定の記録 0025](decisions/0025-node-24.md) | 画面の Node を 24 にする |
 
 仕様に迷ったときは、要件定義を正本とする。
 図や試作と要件定義が食い違っていたら、要件定義が正しい。

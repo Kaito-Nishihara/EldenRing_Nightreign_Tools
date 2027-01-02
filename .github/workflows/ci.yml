@@ -159,6 +159,46 @@ jobs:
         if: steps.changes.outputs.frontend == 'true' || github.event_name == 'push'
         run: npm run build
 
+  # イメージ(CI/CD と AWS への配置 6.1)。ビルドし(送らない)、HIGH 以上の脆弱性があれば落とす
+  images:
+    name: Image (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      # 1 つが落ちても、ほかのイメージの結果を出す
+      fail-fast: false
+      matrix:
+        include:
+          - { name: frontend, context: frontend, dockerfile: frontend/Dockerfile, paths: "frontend/**" }
+          - { name: gateway, context: gateway, dockerfile: gateway/Dockerfile, paths: "gateway/**" }
+          # サービスのビルドの文脈は backend/。共通の部品(shared/)とパッケージの版が変わったときも検査する
+          - { name: master, context: backend, dockerfile: backend/master/Dockerfile, paths: "backend/{master,shared}/**" }
+          - { name: record, context: backend, dockerfile: backend/record/Dockerfile, paths: "backend/{record,shared}/**" }
+          - { name: relic, context: backend, dockerfile: backend/relic/Dockerfile, paths: "backend/{relic,shared}/**" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check changes
+        id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          # この検査を書き替えたときも走らせ、壊れていないことを PR で確かめる
+          filters: |
+            image:
+              - '${{ matrix.paths }}'
+              - '${{ matrix.context }}/Directory.*.props'
+              - '.github/workflows/ci.yml'
+
+      - name: Build image
+        if: steps.changes.outputs.image == 'true' || github.event_name == 'push'
+        run: docker build --pull -t "scan/${{ matrix.name }}" -f "${{ matrix.dockerfile }}" "${{ matrix.context }}"
+
+      # gitleaks と同じく、版を決めた公式のイメージを直接走らせる。修正版のない脆弱性も落とす
+      - name: Scan image
+        if: steps.changes.outputs.image == 'true' || github.event_name == 'push'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+            image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress "scan/${{ matrix.name }}"
+
   # 秘密の値(CI/CD と AWS への配置 6.1)。PR で足したコミットに、鍵や合言葉が入っていないかを確かめる
   secrets:
     name: Secrets (gitleaks)

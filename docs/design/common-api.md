@@ -115,7 +115,14 @@ Gateway は、パスの接頭辞で次のとおり振り分ける。
 ### 4.7 OpenAPI
 
 - 各サービスは、開発の環境でだけ OpenAPI の文書(`/openapi/v1.json`)を出す。
+- OpenAPI には、エンドポイントの説明(`WithSummary`)と、入出力の項目の説明(DTO の XML ドキュメントコメント)を載せる。説明のない項目があると、テストが落ちる。
+- API の仕様書(`docs/api/<サービス>.md`)は、手で書かずに OpenAPI から作る(決定の記録 [0024](../decisions/0024-api-doc-from-openapi.md))。道具は `backend/tools/NightreignTools.ApiDoc` で、データベースにはつながない。
+- API の仕様書は生成物なので、手で直さない。エンドポイントか DTO を変えたら、同じ PR で作り直してコミットする。CI は作り直し、コミットされたものと違えば落ちる。
 - 画面側の型は、今は `frontend/src/types/index.ts` に手で書く。OpenAPI から型を作るかは未決である(8 章)。
+
+```bash
+MSYS_NO_PATHCONV=1 docker compose run --rm backend-sdk dotnet run --project tools/NightreignTools.ApiDoc -- /src/docs/api
+```
 
 ### 4.8 サービスの間だけで使う API
 
@@ -149,6 +156,8 @@ Gateway は、パスの接頭辞で次のとおり振り分ける。
 | `AC-API-09` | 各サービスに `X-Service-Key` なしで `GET /health` を送ると 200 が返る |
 | `AC-API-10` | Gateway に `GET /api/v1/patterns`、`GET /api/v1/relic-effects`、`GET /api/v1/bosses` を送ると、それぞれ `record-service`、`relic-service`、`master-service` が答える |
 | `AC-API-11` | Gateway に `/internal/v1` の下のパスを送ると 404 が返り、どのサービスにも渡らない |
+| `AC-API-12` | 3 つのサービスの OpenAPI で、すべてのエンドポイント、引数、入出力の項目に説明がある |
+| `AC-API-13` | `docs/api/master.md` に、`GET /api/v1/base-points` の引数 `mapId` と、`BasePointDto` の項目 `kind` が、型と説明付きで載る |
 
 ## 8. 未決事項
 

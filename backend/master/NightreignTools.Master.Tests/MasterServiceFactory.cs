@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Hosting;
 using NightreignTools.ServiceDefaults;
 using NightreignTools.ServiceDefaults.Persistence;
 using NightreignTools.ServiceDefaults.Security;
+using NightreignTools.TestSupport;
 
 namespace NightreignTools.Master.Tests;
 
@@ -30,6 +32,8 @@ public class MasterServiceFactory : WebApplicationFactory<Program>
     /// 接続の失敗を確かめるテストで替える。
     /// </summary>
     protected virtual string ConfiguredConnectionString => TestDatabase.ConnectionString;
+
+    protected override IHost CreateHost(IHostBuilder builder) => OrderedHostStart.BuildAndStart(builder);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

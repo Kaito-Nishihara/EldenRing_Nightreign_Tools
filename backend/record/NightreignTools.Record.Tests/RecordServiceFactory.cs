@@ -2,10 +2,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using NightreignTools.Record.Infrastructure.Masters;
 using NightreignTools.ServiceDefaults;
 using NightreignTools.ServiceDefaults.Persistence;
 using NightreignTools.ServiceDefaults.Security;
+using NightreignTools.TestSupport;
 
 namespace NightreignTools.Record.Tests;
 
@@ -50,6 +52,8 @@ public class RecordServiceFactory : WebApplicationFactory<Program>
     protected virtual void ConfigureTestServices(IServiceCollection services)
     {
     }
+
+    protected override IHost CreateHost(IHostBuilder builder) => OrderedHostStart.BuildAndStart(builder);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

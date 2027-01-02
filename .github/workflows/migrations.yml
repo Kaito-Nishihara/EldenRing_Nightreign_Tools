@@ -1,0 +1,77 @@
+name: Migrations
+
+# マイグレーションの PR での検査(CI/CD と AWS への配置 6.3、AC-CD-01〜03)。
+# db-breaking の印を付け外ししたときに、この検査だけを走らせ直すため、CI とは別のワークフローにする
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # main と比べて、書き換えと足したマイグレーションを挙げるため、履歴をすべて取る
+          fetch-depth: 0
+
+      - name: Check backend changes
+        id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+
+      - name: Setup .NET 10
+        if: steps.changes.outputs.backend == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        if: steps.changes.outputs.backend == 'true'
+        working-directory: backend
+        run: |
+          dotnet tool restore
+          dotnet restore NightreignTools.slnx
+
+      - name: Check migrations
+        if: steps.changes.outputs.backend == 'true'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          ALLOW_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'db-breaking') }}
+        run: bash .github/scripts/check-migrations.sh "$BASE_REF" "$ALLOW_BREAKING"
+
+      # 足したマイグレーションの SQL を成果物に添え、レビューで読めるようにする(6.3)
+      - name: Script added migrations
+        id: script
+        if: steps.changes.outputs.backend == 'true'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          mkdir -p migration-sql
+          for service in master record relic; do
+            project="$service/NightreignTools.${service^}.Infrastructure"
+            dir="backend/$project/Persistence/Migrations"
+            added=$(git diff --name-only --diff-filter=A "$BASE_REF"...HEAD -- "$dir" | grep -E '/[0-9]{14}_[^/]+\.cs$' | grep -v '\.Designer\.cs$' || true)
+            [ -z "$added" ] && continue
+            # main の最後のマイグレーションから先だけを書き出す。main にまだなければ、はじめから書き出す
+            from=$(git ls-tree --name-only "$BASE_REF" "$dir/" | grep -E '/[0-9]{14}_[^/]+\.cs$' | grep -v '\.Designer\.cs$' | sort | tail -1 | xargs -r basename -s .cs)
+            (cd backend && dotnet ef migrations script "${from:-0}" --idempotent --project "$project" -o "../migration-sql/$service.sql")
+          done
+          if [ -n "$(ls migration-sql)" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload migration SQL
+        if: steps.script.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-sql
+          path: migration-sql/
+          retention-days: 30

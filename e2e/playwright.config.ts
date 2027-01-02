@@ -19,5 +19,10 @@ export default defineConfig({
     timezoneId: "Asia/Tokyo",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // record-down の組は、record-service を止めてから走らせる(docker compose stop record-service)。
+  // 止めずに走らせると落ちるので、いつもの組から外す
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, grepInvert: /@record-down/ },
+    { name: "record-down", use: { ...devices["Desktop Chrome"] }, grep: /@record-down/ },
+  ],
 });

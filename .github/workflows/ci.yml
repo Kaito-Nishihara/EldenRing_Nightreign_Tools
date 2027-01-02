@@ -147,3 +147,73 @@ jobs:
       - name: Build
         if: steps.changes.outputs.frontend == 'true' || github.event_name == 'push'
         run: npm run build
+
+  # 一式の結合(CI/CD と AWS への配置 6.1、7.2)。compose で一式を起動し、e2e/ の Playwright を走らせる
+  integration:
+    name: Integration (compose + Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check changes
+        id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          # 6.1 の決まりの 4 つに、テストの置き場の e2e/ を足す
+          filters: |
+            stack:
+              - 'backend/**'
+              - 'gateway/**'
+              - 'frontend/**'
+              - 'docker-compose.yml'
+              - 'db/**'
+              - 'e2e/**'
+
+      # 秘密の値は、この実行だけで使う使い捨ての値を作る。リポジトリの秘密の値は使わない
+      - name: Create .env
+        if: steps.changes.outputs.stack == 'true' || github.event_name == 'push'
+        run: |
+          random() { openssl rand -hex 24; }
+          for name in SERVICE_KEY DB_PASSWORD MASTER_DB_PASSWORD RECORD_DB_PASSWORD RELIC_DB_PASSWORD ADMIN_KEY; do
+            value=$(random)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> .env
+          done
+          echo "DB_USER=nightreign_admin" >> .env
+
+      - name: Start stack
+        if: steps.changes.outputs.stack == 'true' || github.event_name == 'push'
+        run: |
+          docker compose up -d --build --wait --wait-timeout 600
+          # 画面には稼働の確認がないので、応答が返るまで待つ
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:3000/ && exit 0
+            sleep 5
+          done
+          echo "::error::画面(3000)が起動しませんでした"
+          exit 1
+
+      - name: Run Playwright
+        if: steps.changes.outputs.stack == 'true' || github.event_name == 'push'
+        run: docker compose run --rm -T e2e
+
+      # AC-REC-14 は record-service を止めて確かめる。PR のときだけ走らせる(7.2)
+      - name: Run Playwright with record-service stopped
+        if: steps.changes.outputs.stack == 'true' && github.event_name == 'pull_request'
+        run: |
+          docker compose stop record-service
+          docker compose run --rm -T e2e npx playwright test --project=record-down
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: e2e/test-results/
+          retention-days: 7
+          if-no-files-found: ignore

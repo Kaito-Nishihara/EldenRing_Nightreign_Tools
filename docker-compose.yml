@@ -132,6 +132,8 @@ services:
       - ./backend:/src/backend
       # テーブルの定義書(docs/database/)を書き出す先。ほかの文書には触れない(データベースの共通仕様 5.8)
       - ./docs/database:/src/docs/database
+      # API の仕様書(docs/api/)を書き出す先(API の共通仕様 4.7)
+      - ./docs/api:/src/docs/api
       # NuGet の置き場を残し、2 回目からの取得を速くする
       - nuget_packages:/root/.nuget/packages
     # テストは本物の PostgreSQL に対して走らせる(サービスの共通構成 5.9)。

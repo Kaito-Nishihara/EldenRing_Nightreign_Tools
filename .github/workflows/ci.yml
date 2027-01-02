@@ -45,6 +45,7 @@ jobs:
             backend:
               - 'backend/**'
               - 'docs/database/**'
+              - 'docs/api/**'
 
       - name: Setup .NET 10
         if: steps.changes.outputs.backend == 'true' || github.event_name == 'push'
@@ -71,6 +72,16 @@ jobs:
           dotnet run --project tools/NightreignTools.SchemaDoc --no-build -c Release -- ../docs/database
           git diff --exit-code -- ../docs/database || {
             echo "::error::テーブルの定義書が古くなっています。docker compose run --rm backend-sdk dotnet run --project tools/NightreignTools.SchemaDoc -- /src/docs/database で作り直してコミットしてください"
+            exit 1
+          }
+
+      # API の仕様書を OpenAPI から作り直し、コミットされたものと違えば落とす(API の共通仕様 4.7)
+      - name: Check API documents
+        if: steps.changes.outputs.backend == 'true' || github.event_name == 'push'
+        run: |
+          dotnet run --project tools/NightreignTools.ApiDoc --no-build -c Release -- ../docs/api
+          git diff --exit-code -- ../docs/api || {
+            echo "::error::API の仕様書が古くなっています。docker compose run --rm backend-sdk dotnet run --project tools/NightreignTools.ApiDoc -- /src/docs/api で作り直してコミットしてください"
             exit 1
           }
 

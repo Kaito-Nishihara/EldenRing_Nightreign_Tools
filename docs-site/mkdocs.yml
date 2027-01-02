@@ -84,6 +84,11 @@ nav:
       - 画面の共通仕様: design/common-frontend.md
       - 実行環境: design/common-runtime.md
       - CI/CD と AWS への配置: design/common-delivery.md
+  - API の仕様書:
+      - 読み方と呼び方: api/index.md
+      - master-service: api/master.md
+      - record-service: api/record.md
+      - relic-service: api/relic.md
   - テーブルの定義書:
       - master-service: database/master.md
       - record-service: database/record.md

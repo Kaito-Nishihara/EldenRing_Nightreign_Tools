@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- API の仕様書を、各サービスの OpenAPI から作る道具(API の共通仕様 4.7)。データベースにはつながない -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <!-- 3 つのサービスはどれも Program という名前の入口を持つので、別名を付けて見分ける -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\master\NightreignTools.Master.Api\NightreignTools.Master.Api.csproj" Aliases="MasterApi" />
+    <ProjectReference Include="..\..\record\NightreignTools.Record.Api\NightreignTools.Record.Api.csproj" Aliases="RecordApi" />
+    <ProjectReference Include="..\..\relic\NightreignTools.Relic.Api\NightreignTools.Relic.Api.csproj" Aliases="RelicApi" />
+    <ProjectReference Include="..\..\shared\NightreignTools.ServiceDefaults\NightreignTools.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NightreignTools.ApiDoc.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -73,6 +73,7 @@ backend/
 - マスタの行は消さず、`hidden_at` で非表示にする。
 - マイグレーションを足す手順は `add-migration` の Skill にある。
 - テーブルと列の説明は、Domain のエンティティの `<summary>` に書く。エンティティかテーブルの設定を変えたら、同じ PR でテーブルの定義書(`docs/database/`)を作り直す。CI が作り直して比べる(データベースの共通仕様 5.8)。
+- エンドポイントには `WithSummary` を、DTO の項目には `<param>` の説明を付ける。どちらかを変えたら、同じ PR で API の仕様書(`docs/api/`)を作り直す。CI が作り直して比べる(API の共通仕様 4.7)。
 
 ## コメントの決まり
 
@@ -107,6 +108,7 @@ Task<IReadOnlyList<SpawnPoint>> FindByIdsAsync(IEnumerable<int> ids, Cancellatio
 docker compose run --rm backend-sdk dotnet test NightreignTools.slnx
 # テーブルの定義書を作り直す
 MSYS_NO_PATHCONV=1 docker compose run --rm backend-sdk dotnet run --project tools/NightreignTools.SchemaDoc -- /src/docs/database
+MSYS_NO_PATHCONV=1 docker compose run --rm backend-sdk dotnet run --project tools/NightreignTools.ApiDoc -- /src/docs/api
 # マイグレーションを足す(dotnet-ef は毎回の新しいコンテナで復元する)
 docker compose run --rm backend-sdk sh -c "dotnet tool restore && dotnet ef migrations add <名前> --project <サービス>/NightreignTools.<サービス>.Infrastructure --output-dir Persistence/Migrations"
 ```

@@ -75,7 +75,7 @@ markdown_extensions:
 nav:
   - はじめに: index.md
   - 要件定義: requirements.md
-  - アーキテクチャ図: architecture.html
+  - アーキテクチャ図: architecture.md
   - CI/CD の流れ: deploy.html
   - 共通の設計:
       - API の共通仕様: design/common-api.md

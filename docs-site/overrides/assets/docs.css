@@ -152,3 +152,31 @@
   transform-origin: 0 0;
 }
 @media print { .screen-frame { display: none; } }
+
+/* 文書に直接書いた SVG の図。文書には役割のクラスだけを書き、色はここで決める。
+   図の文字の大きさは、図の中で指定がないときの既定とする */
+.md-typeset figure.figure {
+  width: 100%;
+  max-width: none;
+  margin: 1.2em 0;
+  padding: 0.8rem;
+  background: var(--doc-raised);
+  border: 1px solid var(--doc-line);
+  overflow-x: auto;
+}
+.md-typeset figure.figure svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.md-typeset figure.figure figcaption { max-width: none; margin: 0.8em 0 0; color: var(--doc-ash-soft); font-style: normal; text-align: left; }
+.figure svg text { font-family: var(--md-text-font); }
+.figure svg text:not([font-size]) { font-size: 17px; font-weight: 700; }
+.figure svg .name:not([font-size]) { font-size: 14.5px; }
+.figure svg .on-sub:not([font-size]) { font-size: 15px; font-weight: 400; }
+.figure svg .on-light { fill: var(--doc-ash); }
+.figure svg .on-deep { fill: #fff; }
+.figure svg .on-sub { fill: var(--doc-ash-soft); }
+.figure svg .s-deep { fill: var(--doc-azure-deep); }
+.figure svg .s-tile { fill: var(--doc-sunk); stroke: var(--doc-azure-deep); }
+.figure svg .s-1 { fill: #1b2a4d; stroke: var(--doc-azure-deep); }
+.figure svg .s-zone { fill: none; stroke: var(--doc-tide); stroke-dasharray: 6 5; }
+.figure svg .s-line { fill: none; stroke: var(--doc-azure); stroke-width: 2; stroke-linejoin: round; }
+.figure svg .dash { stroke-dasharray: 6 5; }
+.figure svg .s-arrow { fill: var(--doc-azure); }

@@ -39,13 +39,14 @@
 | `relic-service` | `backend/relic/Dockerfile` | 8083 をコンテナの間だけに出す | 遺物の効果のマスタ |
 | `db` | `postgres:16` | 5432 を外に出す | データベース。サービスごとのデータベースを持つ |
 | `backend-sdk` | `mcr.microsoft.com/dotnet/sdk:10.0` | なし | ビルド、テスト、`dotnet ef` を走らせる道具。`tools` のプロファイル |
-| `frontend-dev` | `node:20-alpine` | なし | 型検査、lint、テストを走らせる道具。`tools` のプロファイル |
+| `frontend-dev` | `node:24-alpine` | なし | 型検査、lint、テストを走らせる道具。`tools` のプロファイル |
 | `e2e` | `mcr.microsoft.com/playwright` | なし | 起動した一式に対して、ブラウザで画面のテスト(Playwright)を走らせる道具。`tools` のプロファイル |
 
 - 3 つのサービスは `db` の稼働の確認が通ってから起動する。`record-service` は、さらに `master-service` の稼働の確認(`/health`)を待つ。`gateway` は 3 つのサービスの稼働の確認を待つ。
 - 3 つのサービスの Dockerfile は、ビルドの文脈を `backend/` にする。共通の部品(`backend/shared/`)を使うためである。
 - `db` は、初めて起動したとき(ボリュームが空のとき)に `db/init/` の手順を走らせ、サービスごとのデータベースと利用者を作る(データベースの共通仕様 5.1)。
 - `backend-sdk` と `frontend-dev` は、ソースのディレクトリをコンテナに渡し、NuGet の置き場と `node_modules` を名前付きのボリュームに持つ。2 回目からの取得を速くし、ホストの `node_modules` と分けるためである。
+- `frontend` のイメージ、`frontend-dev`、CI の Node は、同じ版にそろえる(決定の記録 [0025](../decisions/0025-node-24.md))。
 - `backend-sdk` は `db` の稼働の確認を待って起動し、テスト用のデータベースへの接続文字列(`ConnectionStrings__Test`)を受け取る。
 - `e2e` は `e2e/` のディレクトリをコンテナに渡し、`node_modules` を名前付きのボリュームに持つ。イメージの版と `@playwright/test` の版はそろえる。ブラウザの入ったイメージと、テストの道具の版が食い違うと動かないためである。
 - `e2e` はホストのネットワークで動かし、`http://localhost:3000` の画面を開く。画面はブラウザから `http://localhost:8080` の Gateway を呼ぶので、compose のネットワークの名前(`frontend`)で開くと、API が届かない。

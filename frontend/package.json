@@ -14,9 +14,9 @@
     "@fontsource/cinzel": "^5.3.1",
     "@fontsource/noto-sans-jp": "^5.3.2",
     "@fontsource/shippori-mincho-b1": "^5.3.1",
-    "axios": "^1.7.9",
+    "axios": "^1.23.0",
     "konva": "^9.3.18",
-    "next": "15.1.0",
+    "next": "15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-konva": "^19.2.3"
@@ -31,10 +31,15 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9",
-    "eslint-config-next": "15.1.0",
+    "eslint-config-next": "15.5.31",
     "jsdom": "^29.0.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23"
+    }
   }
 }

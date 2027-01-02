@@ -21,7 +21,8 @@ public static class ServiceDefaultsExtensions
     public const string TestingEnvironment = "Testing";
 
     /// <summary>
-    /// エラーの形、例外の変換、サービス間キー、/health、OpenAPI を登録する。
+    /// エラーの形、例外の変換、サービス間キー、/health を登録する。
+    /// OpenAPI は、DTO の説明を載せるために、エンドポイントを持つ Api のプロジェクトで登録する。
     /// </summary>
     /// <param name="builder">サービスの組み立て。</param>
     /// <returns>続けて登録できるように、受け取った builder を返す。</returns>
@@ -44,7 +45,6 @@ public static class ServiceDefaultsExtensions
         services.AddExceptionHandler<ApiExceptionHandler>();
 
         services.AddHealthChecks();
-        services.AddOpenApi();
         return builder;
     }
 

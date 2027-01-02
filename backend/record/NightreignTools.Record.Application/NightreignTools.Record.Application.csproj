@@ -2,6 +2,13 @@
 
   <!-- record-service の Application。アプリケーションサービス、ポート、DTO を持ち、EF Core と ASP.NET Core を知らない(サービスの共通構成 5.3) -->
 
+  <!-- DTO の説明を OpenAPI に載せる(API の共通仕様 4.7)。
+       公開のメンバーすべてに説明を求める警告(CS1591)は出さない -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>

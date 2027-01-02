@@ -2,10 +2,11 @@
 
   <!-- 3 つのサービスに共通の部品(サービスの共通構成 5.2)。Api と Infrastructure から使う -->
 
-  <!-- AddOpenApi の呼び出しに、OpenAPI のソースジェネレーターが割り込みのコードを差し込むことがある。
-       差し込まれたときに誤りにならないよう、その名前空間で割り込みを許す -->
+  <!-- ErrorResponse の説明を OpenAPI に載せる(API の共通仕様 4.7)。
+       公開のメンバーすべてに説明を求める警告(CS1591)は出さない -->
   <PropertyGroup>
-    <InterceptorsNamespaces>$(InterceptorsNamespaces);Microsoft.AspNetCore.OpenApi.Generated</InterceptorsNamespaces>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

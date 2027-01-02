@@ -51,6 +51,21 @@ public sealed record PatternDto(int PatternIndex, int RecordCount, DateTime Last
 /// <param name="SecondShrinkPoint">第 2 次の収縮先。第 1 次では null。</param>
 public sealed record PatternEntryDto(int Day, int Phase, PatternZoneDto? Zone, PatternPointDto? SecondShrinkPoint);
 
+/// <summary>
+/// 第 1 次の収縮先の収縮候補地。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="CenterX">中心の X 座標(1024 四方の座標空間)。</param>
+/// <param name="CenterY">中心の Y 座標(1024 四方の座標空間)。</param>
+/// <param name="Radius">半径(1024 四方の座標空間)。</param>
 public sealed record PatternZoneDto(int Id, string NameJa, decimal CenterX, decimal CenterY, decimal Radius);
 
+/// <summary>
+/// 第 2 次の収縮先の第二収縮地点。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
+/// <param name="X">X 座標(1024 四方の座標空間)。</param>
+/// <param name="Y">Y 座標(1024 四方の座標空間)。</param>
 public sealed record PatternPointDto(int Id, string NameJa, decimal X, decimal Y);

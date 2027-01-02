@@ -2,6 +2,22 @@
 
   <!-- record-service の入口。登録の組み立てとエンドポイントだけを書く(サービスの共通構成 5.3) -->
 
+  <!-- OpenAPI のソースジェネレーターが AddOpenApi の呼び出しに差し込むコードを許す -->
+  <PropertyGroup>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Microsoft.AspNetCore.OpenApi.Generated</InterceptorsNamespaces>
+  </PropertyGroup>
+
+  <!-- XML の説明を読むソースジェネレーターは、XML を出力するプロジェクトでだけ働く(API の共通仕様 4.7)。
+       公開のメンバーすべてに説明を求める警告(CS1591)は出さない -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\NightreignTools.Record.Application\NightreignTools.Record.Application.csproj" />
     <ProjectReference Include="..\NightreignTools.Record.Infrastructure\NightreignTools.Record.Infrastructure.csproj" />

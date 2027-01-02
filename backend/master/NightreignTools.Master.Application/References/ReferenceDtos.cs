@@ -63,8 +63,18 @@ public sealed record ResolvedReferences(
     IReadOnlyList<ResolvedFacilityType> FacilityTypes,
     IReadOnlyList<ResolvedFieldBoss> FieldBosses);
 
+/// <summary>
+/// 夜の王。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
 public sealed record ResolvedBoss(string Id, string NameJa);
 
+/// <summary>
+/// 地変。
+/// </summary>
+/// <param name="Id">識別子。</param>
+/// <param name="NameJa">日本語の名前。</param>
 public sealed record ResolvedJihen(string Id, string NameJa);
 
 /// <summary>

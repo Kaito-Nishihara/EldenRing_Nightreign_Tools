@@ -147,7 +147,7 @@ services:
       - ConnectionStrings__Test=Host=db;Port=5432;Username=${DB_USER};Password=${DB_PASSWORD}
 
   frontend-dev:
-    image: node:20-alpine
+    image: node:24-alpine
     profiles: ["tools"]
     working_dir: /src/frontend
     volumes:

@@ -17,6 +17,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- 3 つのサービスのテストで共通の部品 -->
+  <ItemGroup>
+    <Compile Include="..\..\shared\TestSupport\*.cs" LinkBase="TestSupport" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\NightreignTools.Master.Api\NightreignTools.Master.Api.csproj" />
   </ItemGroup>

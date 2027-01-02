@@ -1,9 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { E2E_NOTE } from "./screens";
 
 // 画面をまたぐ動き(画面の一覧と遷移 7 章)
-
-/** 記録を保存するテストの備考。記録は消さないので、手元に残った記録をテストのものだと見分ける(実行環境の共通仕様 5.1) */
-const E2E_NOTE = "e2e のテスト";
 
 /** 保存の後に、画面が勝手に移らないことを待つ長さ(AC-NAV-06) */
 const STAY_MS = 5000;

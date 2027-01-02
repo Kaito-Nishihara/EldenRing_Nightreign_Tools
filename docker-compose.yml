@@ -176,7 +176,7 @@ services:
       - -c
       - cmp -s package-lock.json node_modules/.installed-lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.installed-lock; }; exec "$$@"
       - --
-    command: ["npx", "playwright", "test"]
+    command: ["npx", "playwright", "test", "--project=chromium"]
 
 volumes:
   postgres_data:

@@ -8,7 +8,7 @@
 
 要件定義は [docs/requirements.md](docs/requirements.md) が正本である。
 仕様に迷ったら、推測せずにここを読む。書かれていなければ利用者に聞く。
-文書の一覧は [docs/index.md](docs/index.md)、全体の図は [docs/architecture.html](docs/architecture.html) にある。構成を変えたら図も直す。
+文書の一覧は [docs/index.md](docs/index.md)、全体の図は [docs/architecture.md](docs/architecture.md) にある。構成を変えたら図も直す。
 
 ## 構成
 

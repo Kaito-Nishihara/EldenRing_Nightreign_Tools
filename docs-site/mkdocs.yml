@@ -126,3 +126,4 @@ nav:
       - 0021 毎回同じ場所にある拠点を、拠点候補地の種類「固定」として持つ: decisions/0021-fixed-base-points.md
       - 0022 記録に、拠点候補地ごとの施設の種類と属性を持たせる: decisions/0022-record-base-facilities.md
       - 0023 記録に、強敵の場所ごとに出たフィールドボスを持つ: decisions/0023-record-field-bosses.md
+      - 0024 API の仕様書を OpenAPI から作る: decisions/0024-api-doc-from-openapi.md
